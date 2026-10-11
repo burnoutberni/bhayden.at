@@ -46,7 +46,7 @@ export const projects: Project[] = [
     titleDe: 'WikiCollab',
     summary: 'A collaborative wikitext editor with real-time preview and MediaWiki integration.',
     summaryDe: 'Ein kollaborativer Wikitext-Editor mit Echtzeit-Vorschau und MediaWiki-Integration.',
-    status: 'work_in_progress',
+    status: 'current',
     type: 'tool',
     startYear: 2026,
     location: 'Vienna',
