@@ -11,6 +11,9 @@
     "generate:reels": "node scripts/generate-media-waveforms.mjs",
     "build": "pnpm run generate:rss && pnpm run generate:reels && tsc -b && vite build && node scripts/prerender.cjs",
     "lint": "eslint .",
+    "test": "node --test tests/*.test.mjs",
+    "test:site": "node --test tests/site/*.test.mjs",
+    "check": "pnpm lint && pnpm test && pnpm build && pnpm test:site",
     "preview": "vite preview"
   },
   "dependencies": {

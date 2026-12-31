@@ -11,6 +11,25 @@ pnpm install
 pnpm run dev
 ```
 
+## Tests and CI
+
+Use Node 22 (latest patch) and the pnpm version pinned in `package.json`.
+Install `ffmpeg` for waveform generation. Puppeteer installs Chrome by default;
+set `PUPPETEER_EXECUTABLE_PATH` to use an existing Chrome executable.
+
+```bash
+pnpm check       # Full CI sequence, including the production build
+pnpm lint        # ESLint for the app and tests
+pnpm test        # Content, translations, media and isolated RSS fixtures
+pnpm test:site   # Test an existing dist/ after pnpm build
+```
+
+The site suite serves `dist/` on a temporary loopback port. It checks every
+configured route, note and 404 page with JavaScript disabled, compares the
+published feed to the source notes, and exercises desktop and mobile flows
+with JavaScript enabled. The existing React hydration mismatch (#418) is
+reported once per page load; additional errors fail the test.
+
 ## Build
 
 ```bash
@@ -30,10 +49,9 @@ image use `<NoteImage src="/static/..." alt="..." loading="eager" />`.
 
 Deploy the contents of `dist/` to any static hosting provider (for example: Netlify, Vercel static output, Cloudflare Pages, or GitHub Pages).
 
-This repository deploys from GitHub Actions on push to `main`:
-
-1. CI runs `pnpm install --frozen-lockfile` and `pnpm run build` (including static pre-rendering).
-2. CI uploads the generated `dist/` files to the remote path in `DEPLOY_DIST_PATH` over SSH.
+GitHub Actions runs a frozen install and the full check sequence on pull requests
+and pushes to `main`. Only successful pushes to `main` upload the tested `dist/`
+to `DEPLOY_DIST_PATH` over SSH.
 
 Required GitHub secrets for deploy:
 
