@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useLanguage } from '@/hooks/useLanguage';
-import { projects } from '@/data/content';
+import { projects, projectTypeLabels } from '@/data/content';
 import { notes } from '@/data/notes';
 import { getAllNoteMediaSources } from '@/data/noteMedia';
 import NewsletterSignup from '@/components/NewsletterSignup';
@@ -32,16 +32,6 @@ type EverycalResponse = {
 };
 
 const EVENTS_FETCH_TIMEOUT_MS = 10000;
-
-const typeLabels: Record<string, { en: string; de: string }> = {
-  project: { en: 'Project', de: 'Projekt' },
-  campaign: { en: 'Campaign', de: 'Kampagne' },
-  organisation: { en: 'Organisation', de: 'Organisation' },
-  tool: { en: 'Tool', de: 'Tool' },
-  website: { en: 'Website', de: 'Website' },
-  community: { en: 'Community', de: 'Community' },
-  education: { en: 'Education', de: 'Bildung' },
-};
 
 const statusPriority: Record<string, number> = {
   work_in_progress: 0,
@@ -424,7 +414,7 @@ export default function Home() {
                   yearLabel={yearLabel}
                   statusLabel={statusLabel}
                   statusKey={project.status}
-                  typeLabel={typeLabels[project.type]?.[lang] || project.type.replace('_', ' ')}
+                  typeLabel={projectTypeLabels[project.type][lang]}
                   topicLabels={displayTags}
                   links={project.links}
                   colors={colors}
