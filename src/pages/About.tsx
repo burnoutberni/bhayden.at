@@ -18,7 +18,7 @@ export default function About() {
   const careItems = t.about.careItems;
   const pressTopics = useMemo(
     () => Array.from(new Set(projects.flatMap((project) => project.topics)))
-      .sort((a, b) => a.localeCompare(b)),
+      .sort((a, b) => a.localeCompare(b, 'en')),
     []
   );
 

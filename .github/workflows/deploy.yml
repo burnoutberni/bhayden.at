@@ -50,8 +50,6 @@ jobs:
           sudo apt-get install -y ffmpeg
 
       - name: Generate assets, type-check, build and prerender
-        env:
-          PUPPETEER_EXECUTABLE_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: pnpm run build
 
       - name: Test production site

@@ -105,7 +105,7 @@ export default function Home() {
       const bStart = b.startYear ?? 0;
       if (aStart !== bStart) return bStart - aStart;
 
-      return a.title.localeCompare(b.title);
+      return a.title.localeCompare(b.title, 'en');
     });
 
   const latestNotes = notes.slice(0, 3);

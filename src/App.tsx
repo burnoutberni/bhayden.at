@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router';
+import { Link, Routes, Route, useLocation } from 'react-router';
 import { ThemeProvider } from '@/hooks/useTheme';
-import { LanguageProvider } from '@/hooks/useLanguage';
+import { LanguageProvider, useLanguage } from '@/hooks/useLanguage';
 import { MediaQueueProvider } from '@/hooks/useMediaQueue';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import DesktopMediaOverlay from '@/components/DesktopMediaOverlay';
@@ -68,6 +69,40 @@ function ScrollToTop() {
   return null;
 }
 
+function RouteErrorFallback() {
+  const { t } = useLanguage();
+
+  return (
+    <div className="pt-20 px-6 py-16" role="alert">
+      <div className="max-w-[800px] mx-auto">
+        <h1 className="font-serif text-3xl-custom mb-4" style={{ color: 'var(--color-ink)' }}>
+          {t.errors.pageLoadTitle}
+        </h1>
+        <p className="font-grotesk text-base-custom mb-6" style={{ color: 'var(--color-ink-muted)' }}>
+          {t.errors.pageLoadMessage}
+        </p>
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="pill-button"
+          >
+            {t.errors.reload}
+          </button>
+          <Link
+            to="/"
+            className="font-grotesk text-sm-custom inline-flex items-center link-with-arrow"
+            style={{ color: 'var(--color-page-accent)', textUnderlineOffset: '4px' }}
+          >
+            <span className="link-arrow link-arrow-left" aria-hidden="true">←</span>
+            <span className="link-label">{t.errors.backToHome}</span>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const { pathname } = useLocation();
   const pageAccent = getPageAccent(pathname);
@@ -101,28 +136,30 @@ export default function App() {
             </a>
             <Navigation />
             <main id="main-content" tabIndex={-1}>
-              <Suspense
-                fallback={
-                  <div className="px-6 py-16">
-                    <div className="max-w-[800px] mx-auto font-grotesk text-sm-custom" style={{ color: 'var(--color-ink-muted)' }}>
-                      Loading...
+              <ErrorBoundary key={pathname} fallback={<RouteErrorFallback />}>
+                <Suspense
+                  fallback={
+                    <div className="px-6 py-16">
+                      <div className="max-w-[800px] mx-auto font-grotesk text-sm-custom" style={{ color: 'var(--color-ink-muted)' }}>
+                        Loading...
+                      </div>
                     </div>
-                  </div>
-                }
-              >
-                <Routes>
-                  <Route path="/" element={<Home />} />
-                  <Route path="/work" element={<Work />} />
-                  <Route path="/archive" element={<Archive />} />
-                  <Route path="/notes" element={<Notes />} />
-                  <Route path="/notes/:slug" element={<NoteDetail />} />
-                  <Route path="/about" element={<About />} />
-                  <Route path="/contact" element={<Contact />} />
-                  <Route path="/imprint" element={<Imprint />} />
-                  <Route path="/404.html" element={<NotFound />} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </Suspense>
+                  }
+                >
+                  <Routes>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/work" element={<Work />} />
+                    <Route path="/archive" element={<Archive />} />
+                    <Route path="/notes" element={<Notes />} />
+                    <Route path="/notes/:slug" element={<NoteDetail />} />
+                    <Route path="/about" element={<About />} />
+                    <Route path="/contact" element={<Contact />} />
+                    <Route path="/imprint" element={<Imprint />} />
+                    <Route path="/404.html" element={<NotFound />} />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </Suspense>
+              </ErrorBoundary>
             </main>
             <Footer />
             <DesktopMediaOverlay />

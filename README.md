@@ -27,8 +27,8 @@ pnpm test:site   # Test an existing dist/ after pnpm build
 The site suite serves `dist/` on a temporary loopback port. It checks every
 configured route, note and 404 page with JavaScript disabled, compares the
 published feed to the source notes, and exercises desktop and mobile flows
-with JavaScript enabled. The existing React hydration mismatch (#418) is
-reported once per page load; additional errors fail the test.
+with JavaScript enabled. It fails on browser exceptions and verifies React
+keeps the original heading node when hydrating each page.
 
 ## Build
 
@@ -37,7 +37,10 @@ pnpm run build
 pnpm run preview
 ```
 
-This creates a production build in `dist/`.
+Vite builds the client in `dist/` and a build-only React entry in `build/ssr/`.
+React’s static renderer waits for lazy routes and compiled MDX, then writes
+complete HTML for `prerender.config.json`, all note URLs and `/404.html`.
+Only `dist/` is deployed. Chrome is needed for the browser tests, not the build.
 
 For note images, put JPEGs and PNGs in a subfolder of `public/static/` and use
 the original `/static/...` URL in Markdown. Production builds serve smaller

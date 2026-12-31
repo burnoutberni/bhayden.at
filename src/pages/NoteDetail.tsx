@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo } from 'react';
 import type {
   AnchorHTMLAttributes,
   ComponentType,
@@ -11,6 +11,7 @@ import { Link, useParams } from 'react-router';
 import { getNoteBySlug } from '@/data/notes';
 import { getNoteMedia } from '@/data/noteMedia';
 import { contentImage } from '@/lib/contentImage';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useMediaQueue } from '@/hooks/useMediaQueue';
@@ -37,60 +38,50 @@ const mdxComponents = {
   figcaption: (props: HTMLAttributes<HTMLElement>) => <figcaption className="note-figcaption" {...props} />,
 };
 
+type NoteModule = { default: ComponentType<{ components: typeof mdxComponents }> };
+const modules = import.meta.glob<NoteModule>('../content/notes/*.{md,mdx}', { query: '?note' });
+const articles = Object.fromEntries(Object.entries(modules).map(([path, load]) => [path, lazy(load)]));
+
+function NoteErrorFallback() {
+  const { t } = useLanguage();
+
+  return (
+    <div
+      role="alert"
+      className="p-6"
+      style={{
+        border: '2px solid var(--color-border-brutalist)',
+        borderRadius: 'var(--radius-soft)',
+      }}
+    >
+      <h2 className="font-serif text-2xl-custom mb-2" style={{ color: 'var(--color-ink)' }}>
+        {t.errors.noteLoadTitle}
+      </h2>
+      <p className="font-grotesk text-base-custom mb-5" style={{ color: 'var(--color-ink-muted)' }}>
+        {t.errors.noteLoadMessage}
+      </p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="pill-button"
+      >
+        {t.errors.reload}
+      </button>
+    </div>
+  );
+}
+
 export default function NoteDetail() {
   const { t, lang } = useLanguage();
   const { enqueueSource } = useMediaQueue();
   const { slug } = useParams();
   const note = slug ? getNoteBySlug(slug) : undefined;
   const mediaItems = useMemo(() => (slug ? getNoteMedia(slug) : []), [slug]);
-  const [MdxContent, setMdxContent] = useState<ComponentType<{ components?: typeof mdxComponents }> | null>(null);
-  const [renderError, setRenderError] = useState<string | null>(null);
-
-  const content = useMemo(() => note?.body || '', [note?.body]);
 
   useEffect(() => {
     if (!slug || !note || !mediaItems.length) return;
     enqueueSource(slug, note.title, mediaItems, `/notes/${slug}`);
   }, [enqueueSource, note, mediaItems, slug]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadMdx() {
-      if (!note) {
-        setMdxContent(null);
-        setRenderError(null);
-        return;
-      }
-
-      try {
-        const [{ evaluate }, jsxRuntime] = await Promise.all([
-          import('@mdx-js/mdx'),
-          import('react/jsx-runtime'),
-        ]);
-
-        const evaluated = await evaluate(content, {
-          ...jsxRuntime,
-          development: false,
-        });
-
-        if (!cancelled) {
-          setMdxContent(() => evaluated.default as ComponentType<{ components?: typeof mdxComponents }>);
-          setRenderError(null);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setRenderError(error instanceof Error ? error.message : 'Failed to render note content.');
-          setMdxContent(null);
-        }
-      }
-    }
-
-    void loadMdx();
-    return () => {
-      cancelled = true;
-    };
-  }, [content, note]);
 
   if (!note) {
     return (
@@ -106,6 +97,7 @@ export default function NoteDetail() {
     );
   }
 
+  const MdxContent = articles[note.filePath];
   return (
     <div className="pt-20">
       <section className="px-6 py-12 md:py-16" style={{ borderBottom: '2px solid var(--color-border-brutalist)' }}>
@@ -136,17 +128,17 @@ export default function NoteDetail() {
 
       <section className="px-6 py-12">
         <article className="max-w-[800px] mx-auto">
-          {renderError ? (
-            <p className="font-grotesk text-sm-custom" style={{ color: 'var(--color-ink-muted)' }}>
-              {renderError}
-            </p>
-          ) : MdxContent ? (
-            <MdxContent components={mdxComponents} />
-          ) : (
-            <p className="font-grotesk text-sm-custom" style={{ color: 'var(--color-ink-muted)' }}>
-              {t.noteDetail.loading}
-            </p>
-          )}
+          <ErrorBoundary key={note.filePath} fallback={<NoteErrorFallback />}>
+            <Suspense
+              fallback={
+                <p className="font-grotesk text-sm-custom" style={{ color: 'var(--color-ink-muted)' }}>
+                  {t.noteDetail.loading}
+                </p>
+              }
+            >
+              <MdxContent components={mdxComponents} />
+            </Suspense>
+          </ErrorBoundary>
         </article>
       </section>
       <NewsletterSignup />

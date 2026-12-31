@@ -1,5 +1,6 @@
 import path from "path"
 import react from "@vitejs/plugin-react"
+import { compile } from "@mdx-js/mdx"
 import { defineConfig } from "vite"
 import { optimizeImages } from "./scripts/optimize-images.ts"
 
@@ -33,7 +34,6 @@ const manualChunkGroups: Record<string, string[]> = {
     "@radix-ui/react-toggle-group",
     "@radix-ui/react-tooltip",
   ],
-  mdx: ["@mdx-js/mdx"],
 
 }
 
@@ -48,10 +48,23 @@ function manualChunks(moduleId: string): string | undefined {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   base: "/",
-  plugins: [react(), optimizeImages()],
+  plugins: [
+    react(),
+    optimizeImages(),
+    {
+      name: "compile-notes",
+      enforce: "pre",
+      async transform(source, id) {
+        if (!/\.mdx?\?note$/.test(id)) return
+        const body = source.replace(/^---\n[\s\S]*?\n---\n?/, "")
+        return String(await compile(body))
+      },
+    },
+  ],
   build: {
+    copyPublicDir: !isSsrBuild,
     cssMinify: "esbuild",
     rollupOptions: {
       output: {
@@ -67,4 +80,4 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
-})
+}))
