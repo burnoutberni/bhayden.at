@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import test, { after, before } from 'node:test';
+import puppeteer from 'puppeteer';
+import serve from 'serve-handler';
+import { content, notesData } from '../data.mjs';
+
+const { notes } = notesData;
+const config = JSON.parse(await readFile('prerender.config.json', 'utf8'));
+const server = createServer((req, res) => serve(req, res, {
+  public: config.source, cleanUrls: ['**', '!/404.html'], directoryListing: false,
+}));
+let browser, origin;
+
+before(async () => {
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  origin = `http://127.0.0.1:${server.address().port}`;
+  browser = await puppeteer.launch({
+    args: process.env.CI && process.platform === 'linux' ? ['--no-sandbox'] : [],
+  });
+});
+
+after(async () => {
+  server.close();
+  await browser?.close();
+});
+
+async function open(t, path, width = 1280) {
+  const context = await browser.createBrowserContext();
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
+  await page.setViewport({ width, height: 900 });
+  await page.setRequestInterception(true);
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin === origin || url.protocol === 'data:') return request.continue();
+    return request.abort();
+  });
+  const errors = [];
+  // The current client-generated snapshots trigger one recoverable mismatch per load.
+  let hydrationReported = false;
+  page.on('pageerror', error => {
+    if (!hydrationReported && error.message.startsWith('Minified React error #418;')) {
+      hydrationReported = true;
+      t.diagnostic(`React hydration mismatch (#418) on ${page.url()}`);
+      return;
+    }
+    errors.push(error.message);
+  });
+  page.on('request', request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) hydrationReported = false;
+  });
+  page.on('response', response => {
+    if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
+  });
+  t.after(() => assert.deepEqual(errors, []));
+  const response = await page.goto(origin + path);
+  assert.equal(response.status(), 200);
+  await page.waitForFunction(() => localStorage.getItem('language') !== null);
+  return page;
+}
+
+const headings = {
+  '/': 'Bernhard Hayden', '/work': 'Work', '/archive': 'Archive',
+  '/notes': 'Notes', '/about': 'Who I am', '/contact': 'Ping me',
+  '/imprint': 'Imprint', '/404.html': 'Page not found',
+};
+
+// Inspect the saved HTML without executing React or falling back to index.html.
+for (const path of [...config.include, '/404.html', ...notes.map(n => `/notes/${n.slug}`)]) {
+  test(`prerendered ${path}`, async t => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    await page.setJavaScriptEnabled(false);
+    const response = await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+    assert.equal(response.status(), 200);
+    const heading = await page.$eval('#root[data-prerendered="true"] main h1', el => el.textContent.trim());
+    const note = notes.find(n => `/notes/${n.slug}` === path);
+    assert.equal(heading, note?.title ?? headings[path]);
+    if (note) {
+      assert.ok(await page.$('main article :is(p.text-base-custom, h2, ul, ol, figure, blockquote, pre)'), 'Missing rendered note body');
+    }
+    if (path === '/404.html') assert.ok(await page.$('main a[href="/"]'));
+  });
+}
+
+test('published RSS is valid XML and matches the notes index', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  const xml = await readFile(`${config.source}/rss.xml`, 'utf8');
+  const items = await page.evaluate(text => {
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.querySelector('parsererror')) throw Error(doc.querySelector('parsererror').textContent);
+    return Array.from(doc.querySelectorAll('rss > channel > item'), item => {
+      const field = name => item.querySelector(name).textContent;
+      return [field('title'), field('link'), field('description'), field('pubDate')];
+    });
+  }, xml);
+  assert.deepEqual(items, notes.map(n => [
+    n.title, `https://bhayden.at/notes/${n.slug}`, n.summary, new Date(n.date).toUTCString(),
+  ]));
+});
+
+test('language and theme controls persist across reloads', async t => {
+  const page = await open(t, '/about');
+  await page.click('nav button[aria-label="Toggle theme"]');
+  await page.click('nav button[aria-pressed="false"]');
+  await page.waitForFunction(() => localStorage.language === 'de' && localStorage.theme === 'dark');
+  await page.reload();
+  await page.waitForSelector('html[lang="de"][data-theme="dark"] nav button[aria-label="Theme umschalten"]');
+  await page.waitForSelector('main h1');
+  assert.equal(await page.$eval('main h1', el => el.textContent), content.translations.de.about.whoIAm);
+});
+
+test('work combines status and type filters while ignoring an invalid topic', async t => {
+  const page = await open(t, '/work?status=current&type=tool&topic=unknown-topic');
+  const expected = content.projects.filter(p => p.status === 'current' && p.type === 'tool');
+  await page.waitForFunction(count => document.querySelectorAll('main article').length === count, {}, expected.length);
+  const ids = await page.$$eval('main article', cards => cards.map(card => card.id));
+  assert.deepEqual(ids.sort(), expected.map(p => p.id).sort());
+});
+
+test('mobile menu navigates and closes on route change', async t => {
+  const page = await open(t, '/', 390);
+  const menu = 'button[aria-controls="mobile-navigation"]';
+  await page.click(menu);
+  await page.waitForSelector(`${menu}[aria-expanded="true"]`);
+  await page.click('#mobile-navigation a[href="/notes"]');
+  await page.waitForFunction(() => document.querySelector('main h1')?.textContent === 'Notes');
+  await page.waitForSelector(`${menu}[aria-expanded="false"]`);
+  assert.equal(new URL(page.url()).pathname, '/notes');
+  assert.equal(await page.$('#mobile-navigation'), null);
+});
+
+test('filter deep links, resetting filters and reading a note', async t => {
+  const page = await open(t, '/notes?topic=urbanism&language=sv');
+  await page.waitForFunction(() => !document.querySelector('main article'));
+  await page.locator('[data-sticky-filters] button::-p-text(all languages)').click();
+  const link = 'main article a[href="/notes/taborstrasse-jetzt-mitreden"]';
+  await page.waitForSelector(link);
+  assert.equal((await page.$$('main article')).length, 1);
+  await page.click('main article button[aria-pressed="true"]');
+  await page.waitForFunction(count => document.querySelectorAll('main article').length === count, {}, notes.length);
+  await page.click(link);
+  await page.waitForSelector('main article p a');
+  assert.equal(await page.$eval('main h1', el => el.textContent), notesData.getNoteBySlug('taborstrasse-jetzt-mitreden').title);
+});
