@@ -8,13 +8,25 @@ export default function Navigation() {
   const { lang, setLang, t } = useLanguage();
   const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
+  const [pastPortraits, setPastPortraits] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 50);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 50);
+      if (location.pathname === '/about') {
+        const page = document.getElementById('about-content');
+        setPastPortraits(!!page && page.getBoundingClientRect().top < parseFloat(page.style.top));
+      }
+    };
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [location.pathname]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -29,6 +41,7 @@ export default function Navigation() {
 
   const isActive = (path: string) => location.pathname === path;
   const onHero = location.pathname === '/' && !scrolled;
+  const showBorder = isActive('/about') ? pastPortraits : scrolled;
   const navTextColor = onHero ? '#F5F1E8' : 'var(--color-ink)';
   const navMutedColor = onHero ? 'rgba(245, 241, 232, 0.78)' : 'var(--color-ink-muted)';
 
@@ -37,7 +50,7 @@ export default function Navigation() {
       className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
       style={{
         backgroundColor: scrolled ? 'var(--color-cream)' : 'transparent',
-        borderBottom: scrolled ? '2px solid var(--color-border-brutalist)' : '2px solid transparent',
+        borderBottom: showBorder ? '2px solid var(--color-border-brutalist)' : '2px solid transparent',
       }}
     >
       <nav className="flex items-center justify-between px-6 py-3 max-w-[1400px] mx-auto" aria-label="Primary">
