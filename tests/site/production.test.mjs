@@ -424,6 +424,7 @@ test('explicit /en or /de URL overrides stored language preference', async t => 
   const response = await page.goto(`${origin}/en/about`);
   assert.equal(response.status(), 200);
   await page.waitForSelector('html[lang="en"]');
+  await page.waitForFunction(() => localStorage.getItem('language') === 'en');
   assert.equal(await page.$eval('main h1', el => el.textContent.trim()), content.translations.en.about.whoIAm);
   assert.equal(await page.evaluate(() => localStorage.getItem('language')), 'en');
 });
