@@ -233,11 +233,12 @@ async function openWithInterceptor(t, path, shouldBlock) {
 test('failed note chunk on direct visit shows note error fallback and recovers on reload', async t => {
   const slug = 'wikimania-2026';
   const note = notesData.getNoteBySlug(slug);
+  const isNoteChunk = url => url.pathname.includes(slug) && url.pathname.endsWith('.js');
   let blockNote = true;
   const page = await openWithInterceptor(
     t,
     `/notes/${slug}`,
-    url => blockNote && url.pathname.includes(slug) && url.pathname.endsWith('.js'),
+    url => blockNote && isNoteChunk(url),
   );
 
   await page.waitForSelector('main article [role="alert"]');
@@ -249,11 +250,19 @@ test('failed note chunk on direct visit shows note error fallback and recovers o
     content.translations.en.errors.noteLoadTitle,
   );
 
+  const recoveryErrors = [];
+  page.on('pageerror', error => recoveryErrors.push(error.message));
+  await page.evaluate(() => localStorage.removeItem('language'));
+
   blockNote = false;
   await Promise.all([
     page.waitForNavigation(),
+    page.waitForResponse(res => isNoteChunk(new URL(res.url())) && res.status() === 200),
     page.click('main article [role="alert"] button'),
   ]);
+  await page.waitForFunction(() => localStorage.getItem('language') !== null);
+  await page.waitForNetworkIdle({ idleTime: 150 });
+  assert.deepEqual(recoveryErrors, []);
   await page.waitForSelector('main article p.text-base-custom');
   assert.equal(await page.$('main article [role="alert"]'), null);
 });
