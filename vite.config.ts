@@ -1,6 +1,7 @@
 import path from "path"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
+import { optimizeImages } from "./scripts/optimize-images.ts"
 
 const manualChunkGroups: Record<string, string[]> = {
   react: ["react", "react-dom"],
@@ -49,7 +50,7 @@ function manualChunks(moduleId: string): string | undefined {
 // https://vite.dev/config/
 export default defineConfig({
   base: "/",
-  plugins: [react()],
+  plugins: [react(), optimizeImages()],
   build: {
     cssMinify: "esbuild",
     rollupOptions: {

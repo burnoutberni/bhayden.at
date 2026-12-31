@@ -5,8 +5,17 @@ export interface Project {
   titleDe?: string;
   summary: string;
   summaryDe?: string;
-  status: 'current' | 'work_in_progress' | 'archived';
-  type: 'project' | 'campaign' | 'organisation' | 'tool' | 'website' | 'community' | 'education';
+  status: 'current' | 'work_in_progress' | 'completed' | 'archived';
+  showcase?: {
+    image: string;
+    mobileImage?: string;
+    alt: { en: string; de: string };
+    background: string;
+    sticker?: string;
+    animation?: string;
+    holdFrame?: number;
+  };
+  type: keyof typeof projectTypeLabels;
   startYear?: number;
   endYear?: number;
   location?: string;
@@ -15,6 +24,16 @@ export interface Project {
   links?: { label: string; url: string }[];
   topics: string[];
 }
+
+export const projectTypeLabels = {
+  project: { en: 'Project', de: 'Projekt' },
+  campaign: { en: 'Campaign', de: 'Kampagne' },
+  organisation: { en: 'Organisation', de: 'Organisation' },
+  tool: { en: 'Tool', de: 'Tool' },
+  game: { en: 'Game', de: 'Spiel' },
+  community: { en: 'Community', de: 'Community' },
+  education: { en: 'Education', de: 'Bildung' },
+};
 
 export interface BioData {
   short: string;
@@ -37,7 +56,10 @@ export const projects: Project[] = [
     location: 'Vienna',
     role: 'Founder & Developer',
     roleDe: 'Gründer & Entwickler',
-    links: [{ label: 'GitHub', url: 'https://github.com/burnoutberni/everycal' }],
+    links: [
+      { label: 'Website', url: 'https://everycal.org' },
+      { label: 'GitHub', url: 'https://github.com/burnoutberni/everycal' },
+    ],
     topics: ['civic tech', 'open knowledge'],
   },
   {
@@ -59,19 +81,54 @@ export const projects: Project[] = [
     id: 'toolbox-city-changers',
     title: 'Toolbox for City Changers',
     titleDe: 'Toolbox for City Changers',
-    summary: 'Trilingual handbook for neighbourhood initiatives making streets safer, greener, and more inclusive — from superblocks to tactical urbanism. Built as a reusable pipeline for future handbooks.',
-    summaryDe: 'Dreisprachiges Handbuch für Nachbarschaftsinitiativen für sicherere, grünere und inklusivere Straßen – von Superblocks bis Tactical Urbanism. Gebaut als wiederverwendbare Pipeline für zukünftige Handbücher.',
-    status: 'work_in_progress',
+    summary: 'How do you turn a parking space into a place to meet? I designed and built a trilingual handbook that helps neighbours plan street experiments and see what changes.',
+    summaryDe: 'Wie wird aus einem Parkplatz ein Treffpunkt? Ich habe ein dreisprachiges Handbuch gestaltet und entwickelt, mit dem Nachbarschaftsinitiativen neue Ideen auf der Straße ausprobieren und ihre Wirkung messen können.',
+    status: 'completed',
+    showcase: {
+      image: '/static/showcase/city-changers.webp',
+      alt: {
+        en: 'The handbook opens on a tree-lined pedestrian street. Green Fix, its wrench mascot, has an idea.',
+        de: 'Die Startseite des Handbuchs zeigt eine Fußgängerzone mit Bäumen. Green Fix, das Schraubenschlüssel-Maskottchen, hat eine Idee.',
+      },
+      background: '#0C6B3C',
+      sticker: '/static/showcase/green-fix-think.svg',
+      animation: '/static/showcase/green-fix-think.json',
+      holdFrame: 15, // Fully extended hand with the idea rays visible.
+    },
     type: 'tool',
     startYear: 2025,
+    endYear: 2026,
     location: 'Vienna / Berlin / Ljubljana',
     role: 'Handbook Design & Development',
     roleDe: 'Handbuch-Design & Entwicklung',
     links: [
       { label: 'Website', url: 'https://toolbox.wirmachen.wien/' },
-      { label: 'GitHub', url: 'https://github.com/wirmachenwien/toolbox-city-changer' },
+      { label: 'Brand Guide', url: 'https://toolbox.wirmachen.wien/brand' },
+      { label: 'GitHub', url: 'https://github.com/wirmachenwien/city-changers' },
     ],
-    topics: ['urbanism', 'civic tech', 'open knowledge'],
+    topics: ['urbanism', 'civic tech', 'open knowledge', 'design'],
+  },
+  {
+    id: 'transitle',
+    title: 'Transitle',
+    summary: 'Can you recognise a city from its public transport network alone? I’m developing a daily geography game with OpenStreetMap data. You get six guesses and a new city every midnight.',
+    summaryDe: 'Erkennst du eine Stadt allein an ihrem Öffi-Netz? Für mein tägliches Geografiespiel nutze ich Daten von OpenStreetMap. Du hast sechs Versuche und um Mitternacht gibt’s eine neue Stadt.',
+    status: 'current',
+    type: 'game',
+    startYear: 2025,
+    role: 'Game Design & Development',
+    roleDe: 'Spieldesign & Entwicklung',
+    links: [{ label: 'Website', url: 'https://transitle.com/' }],
+    topics: ['urbanism', 'design', 'open knowledge'],
+    showcase: {
+      image: '/static/showcase/transitle.webp',
+      mobileImage: '/static/showcase/transitle-mobile.webp',
+      alt: {
+        en: 'Desktop and mobile views of Transitle’s daily map and city guessing board inside a train carriage.',
+        de: 'Desktop- und Mobilansicht von Transitle mit Tageskarte und Eingabefeld für die gesuchte Stadt in einem Zugwaggon.',
+      },
+      background: '#ffcb36',
+    },
   },
   {
     id: 'wir-machen-wien',
@@ -270,9 +327,10 @@ export const projects: Project[] = [
     titleDe: 'University of Greenwich',
     summary: 'Exchange semester in London, focusing on UX design and motion graphics.',
     summaryDe: 'Austauschsemester in London mit Fokus auf UX-Design und Motion Graphics.',
-    status: 'current',
+    status: 'archived',
     type: 'education',
     startYear: 2026,
+    endYear: 2026,
     location: 'London',
     role: 'UX Design & Motion Graphics',
     roleDe: 'UX-Design & Motion Graphics',

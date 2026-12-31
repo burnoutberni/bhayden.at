@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useLanguage } from '@/hooks/useLanguage';
-import { projects } from '@/data/content';
+import { projects, projectTypeLabels } from '@/data/content';
 import FilterToolbar from '@/components/FilterToolbar';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import ProjectCard from '@/components/ProjectCard';
@@ -9,6 +9,7 @@ import { getProjectCardColors } from '@/lib/projectCardColors';
 
 const statusLabels: Record<string, { en: string; de: string }> = {
   current: { en: 'Current', de: 'Aktiv' },
+  completed: { en: 'Completed', de: 'Abgeschlossen' },
   work_in_progress: { en: 'Work in progress', de: 'In Entwicklung' },
   archived: { en: 'Archived', de: 'Archiviert' },
   inactive: { en: 'Inactive', de: 'Inaktiv' },
@@ -18,19 +19,10 @@ const statusLabels: Record<string, { en: string; de: string }> = {
 const statusPriority: Record<string, number> = {
   work_in_progress: 0,
   current: 1,
-  archived: 2,
-  inactive: 3,
-  experimental: 4,
-};
-
-const typeLabels: Record<string, { en: string; de: string }> = {
-  project: { en: 'Project', de: 'Projekt' },
-  campaign: { en: 'Campaign', de: 'Kampagne' },
-  organisation: { en: 'Organisation', de: 'Organisation' },
-  tool: { en: 'Tool', de: 'Tool' },
-  website: { en: 'Website', de: 'Website' },
-  community: { en: 'Community', de: 'Community' },
-  education: { en: 'Education', de: 'Bildung' },
+  completed: 2,
+  archived: 3,
+  inactive: 4,
+  experimental: 5,
 };
 
 const consolidatedTopicLabels: Record<string, { en: string; de: string }> = {
@@ -43,30 +35,12 @@ const consolidatedTopicLabels: Record<string, { en: string; de: string }> = {
   migration: { en: 'Migration', de: 'Migration' },
 };
 
-type WorkEntry = {
-  id: string;
-  title: string;
-  titleDe?: string;
-  summary: string;
-  summaryDe?: string;
-  status: string;
-  type?: string;
-  startYear?: number;
-  endYear?: number;
-  role?: string;
-  roleDe?: string;
-  links?: { label: string; url: string }[];
-  topics: string[];
-};
-
 export default function Work() {
   const { lang, t } = useLanguage();
   const [searchParams] = useSearchParams();
   const filtersRef = useRef<HTMLElement | null>(null);
 
-  const workEntries = useMemo<WorkEntry[]>(() => {
-    return projects;
-  }, []);
+  const workEntries = projects;
 
   const statusFilters = useMemo(
     () => ['all', ...Array.from(new Set(workEntries.map((p) => p.status)))],
@@ -77,7 +51,7 @@ export default function Work() {
     [workEntries]
   );
   const typeFilters = useMemo(
-    () => ['all', ...Array.from(new Set(workEntries.map((p) => p.type).filter((type): type is string => Boolean(type))))],
+    () => ['all' as const, ...new Set(workEntries.map((p) => p.type))],
     [workEntries]
   );
 
@@ -96,7 +70,7 @@ export default function Work() {
     const nextTopic = topic && topicFilters.includes(topic)
       ? topic
       : 'all';
-    const nextType = type && typeFilters.includes(type)
+    const nextType = type && typeFilters.some((value) => value === type)
       ? type
       : 'all';
 
@@ -178,7 +152,7 @@ export default function Work() {
             onSelect: setTypeFilter,
             options: typeFilters.map((f) => ({
               key: f,
-              label: f === 'all' ? t.work.filters.all : (typeLabels[f]?.[lang] || f),
+              label: f === 'all' ? t.work.filters.all : projectTypeLabels[f][lang],
               accentColor: f === 'all' ? undefined : getProjectCardColors(f).badge,
             })),
           },
@@ -194,7 +168,7 @@ export default function Work() {
             const topics = project.topics;
             const cardColors = getProjectCardColors(project.type || 'project');
             const statusLabel = statusLabels[project.status]?.[lang] || project.status;
-            const typeLabel = project.type ? (typeLabels[project.type]?.[lang] || project.type) : null;
+            const typeLabel = projectTypeLabels[project.type][lang];
             const roleLabel = lang === 'de' && project.roleDe ? project.roleDe : project.role;
             const hasSingleYearRange = Boolean(project.startYear && project.endYear && project.startYear === project.endYear);
             const hasArchivedSingleStartYear = Boolean(project.status === 'archived' && project.startYear && !project.endYear);

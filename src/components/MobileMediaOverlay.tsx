@@ -122,6 +122,7 @@ export default function MobileMediaOverlay() {
   } = useMediaQueue();
   const [feedback, setFeedback] = useState<FeedbackType>(null);
   const [sheetDragOffset, setSheetDragOffset] = useState(0);
+  const sheetRef = useRef<HTMLElement>(null);
   const sheetDragOffsetRef = useRef(0);
   const sheetPointerIdRef = useRef<number | null>(null);
   const sheetDragStartYRef = useRef<number | null>(null);
@@ -166,7 +167,19 @@ export default function MobileMediaOverlay() {
     }
 
     document.body.classList.add('has-mobile-media-player');
-    return () => document.body.classList.remove('has-mobile-media-player');
+    const sheet = sheetRef.current;
+    const observer = new ResizeObserver(() => {
+      // Retain the docked height while the full-screen player is open.
+      if (sheet && !sheet.classList.contains('is-expanded')) {
+        document.body.style.setProperty('--mobile-player-height', `${sheet.offsetHeight}px`);
+      }
+    });
+    if (sheet) observer.observe(sheet);
+    return () => {
+      observer.disconnect();
+      document.body.classList.remove('has-mobile-media-player');
+      document.body.style.removeProperty('--mobile-player-height');
+    };
   }, [isMobile, queue.length]);
 
   useEffect(() => {
@@ -360,6 +373,7 @@ export default function MobileMediaOverlay() {
       {isExpanded ? <button type="button" className="mobile-media-backdrop" onClick={closeSheet} aria-label={t.mediaPlayer.close} /> : null}
 
       <section
+        ref={sheetRef}
         className={`mobile-media-sheet${isExpanded ? ' is-expanded' : ''}`}
         style={isExpanded ? { transform: `translateY(${sheetDragOffset}px)` } : undefined}
         aria-label={`${activeItem.sourceTitle} ${t.mediaPlayer.media}`}

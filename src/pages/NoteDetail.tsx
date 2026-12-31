@@ -3,15 +3,21 @@ import type {
   AnchorHTMLAttributes,
   ComponentType,
   HTMLAttributes,
+  ImgHTMLAttributes,
   LiHTMLAttributes,
   OlHTMLAttributes,
 } from 'react';
 import { Link, useParams } from 'react-router';
 import { getNoteBySlug } from '@/data/notes';
 import { getNoteMedia } from '@/data/noteMedia';
+import { contentImage } from '@/lib/contentImage';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useMediaQueue } from '@/hooks/useMediaQueue';
+
+function NoteImage({ src = '', ...props }: ImgHTMLAttributes<HTMLImageElement>) {
+  return <img className="note-img" loading="lazy" {...contentImage(src)} {...props} />;
+}
 
 const mdxComponents = {
   h1: (props: HTMLAttributes<HTMLHeadingElement>) => <h1 className="font-serif text-3xl-custom mb-4 mt-8" style={{ color: 'var(--color-ink)' }} {...props} />,
@@ -25,7 +31,8 @@ const mdxComponents = {
   blockquote: (props: HTMLAttributes<HTMLElement>) => <blockquote className="border-l-2 pl-4 italic my-5" style={{ borderColor: 'var(--color-border-brutalist)', color: 'var(--color-ink-muted)' }} {...props} />,
   code: (props: HTMLAttributes<HTMLElement>) => <code className="font-mono text-xs-custom px-1 py-0.5" style={{ backgroundColor: 'var(--color-editor-bg)', borderRadius: '4px' }} {...props} />,
   pre: (props: HTMLAttributes<HTMLPreElement>) => <pre className="p-4 mb-5 overflow-x-auto" style={{ backgroundColor: 'var(--color-editor-bg)', border: '1px solid var(--color-border-brutalist)', borderRadius: 'var(--radius-soft)' }} {...props} />,
-  img: (props: HTMLAttributes<HTMLImageElement>) => <img className="note-img" {...props} />,
+  img: NoteImage,
+  NoteImage,
   figure: ({ className, ...props }: HTMLAttributes<HTMLElement>) => <figure className={className ? `note-figure ${className}` : 'note-figure'} {...props} />,
   figcaption: (props: HTMLAttributes<HTMLElement>) => <figcaption className="note-figcaption" {...props} />,
 };

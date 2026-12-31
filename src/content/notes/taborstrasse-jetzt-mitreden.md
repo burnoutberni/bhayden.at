@@ -12,7 +12,7 @@ slug: taborstrasse-jetzt-mitreden
 *Zuerst veröffentlicht auf [wirmachen.wien](https://wirmachen.wien/blog/endspurt-fuer-die-taborstrasse-jetzt-mitreden-und-veraenderung-einfordern/) am 13. Juli 2026.*
 
 <figure>
-![So ähnlich könnte die Taborstraße als Fußgängerzone aussehen](/static/taborstrasse/vision-pedestrian-zone.png)
+<NoteImage src="/static/taborstrasse/vision-pedestrian-zone.png" alt="So ähnlich könnte die Taborstraße als Fußgängerzone aussehen" loading="eager" />
 
 <figcaption>So ähnlich könnte die Taborstraße als Fußgängerzone aussehen (generiert mit ChatGPT basierend auf einem [Foto](https://commons.wikimedia.org/wiki/File:Wien_02_Taborstra%C3%9Fe_16_Kloster_a.jpg) von Peter Gugerell).</figcaption>
 

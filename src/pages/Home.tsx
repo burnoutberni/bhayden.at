@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useLanguage } from '@/hooks/useLanguage';
-import { projects } from '@/data/content';
+import { projects, projectTypeLabels } from '@/data/content';
 import { notes } from '@/data/notes';
 import { getAllNoteMediaSources } from '@/data/noteMedia';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import ProjectCard from '@/components/ProjectCard';
+import Showcase from '@/components/Showcase';
 import ExternalLinkGlyph from '@/components/ExternalLinkGlyph';
+import ExternalLink from '@/components/ExternalLink';
 import { useMediaQueue } from '@/hooks/useMediaQueue';
 import { getProjectCardColors } from '@/lib/projectCardColors';
 
@@ -32,16 +34,6 @@ type EverycalResponse = {
 };
 
 const EVENTS_FETCH_TIMEOUT_MS = 10000;
-
-const typeLabels: Record<string, { en: string; de: string }> = {
-  project: { en: 'Project', de: 'Projekt' },
-  campaign: { en: 'Campaign', de: 'Kampagne' },
-  organisation: { en: 'Organisation', de: 'Organisation' },
-  tool: { en: 'Tool', de: 'Tool' },
-  website: { en: 'Website', de: 'Website' },
-  community: { en: 'Community', de: 'Community' },
-  education: { en: 'Education', de: 'Bildung' },
-};
 
 const statusPriority: Record<string, number> = {
   work_in_progress: 0,
@@ -290,7 +282,7 @@ export default function Home() {
         style={{
           borderBottom: '2px solid var(--color-border-brutalist)',
           backgroundImage:
-            'linear-gradient(to bottom, rgba(11, 15, 18, 0.62), rgba(11, 15, 18, 0.72)), url("/static/wmeu-prague-ga-2026-29.jpg")',
+            'linear-gradient(to bottom, rgba(11, 15, 18, 0.62), rgba(11, 15, 18, 0.72)), url("/static/wmeu-prague-ga-2026-29-blurred.webp")',
           backgroundSize: 'cover',
           backgroundPosition: 'center 26%',
         }}
@@ -424,7 +416,7 @@ export default function Home() {
                   yearLabel={yearLabel}
                   statusLabel={statusLabel}
                   statusKey={project.status}
-                  typeLabel={typeLabels[project.type]?.[lang] || project.type.replace('_', ' ')}
+                  typeLabel={projectTypeLabels[project.type][lang]}
                   topicLabels={displayTags}
                   links={project.links}
                   colors={colors}
@@ -450,6 +442,8 @@ export default function Home() {
           </Link>
         </div>
       </section>
+
+      <Showcase />
 
       {/* Events */}
       <section
@@ -546,20 +540,9 @@ export default function Home() {
                           </div>
                         )}
                         <div className="events-card-meta-row">
-                          <a
-                            href={eventHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="project-card-link project-card-secondary-link font-grotesk text-xs-custom uppercase tracking-widest hover:underline"
-                            onClick={(e) => e.stopPropagation()}
-                            style={{
-                              color: 'var(--events-card-accent-text)',
-                              textUnderlineOffset: '3px',
-                            }}
-                          >
+                          <ExternalLink href={eventHref} accent="var(--events-card-accent-text)">
                             {lang === 'de' ? 'In EveryCal öffnen' : 'Open in EveryCal'}
-                            <ExternalLinkGlyph />
-                          </a>
+                          </ExternalLink>
                         </div>
                       </div>
                     </article>

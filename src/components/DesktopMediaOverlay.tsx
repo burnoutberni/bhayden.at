@@ -1410,6 +1410,7 @@ export default function DesktopMediaOverlay() {
       style={desktopStyle}
       aria-label={`${activeItem.sourceTitle} ${t.mediaPlayer.media}`}
       data-ready={isReady ? 'true' : 'false'}
+      data-muted={isMuted}
       onPointerLeave={handleOverlayPointerLeave}
     >
       <DesktopExpandedView

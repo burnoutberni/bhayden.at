@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useLanguage } from '@/hooks/useLanguage';
 import { bioData, projects } from '@/data/content';
 import { getPressEmail, getPressMailto } from '@/lib/utils';
+import { contentImage } from '@/lib/contentImage';
 import NewsletterSignup from '@/components/NewsletterSignup';
 
 export default function About() {
@@ -36,7 +37,7 @@ export default function About() {
               }}
             >
               <img
-                src="/static/portrait.jpg"
+                {...contentImage('/static/portrait.jpg')}
                 alt={t.about.press.portraitAlt}
                 className="w-full h-full object-cover"
               />
