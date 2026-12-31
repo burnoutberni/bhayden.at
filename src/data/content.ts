@@ -106,7 +106,7 @@ export const projects: Project[] = [
       { label: 'Brand Guide', url: 'https://toolbox.wirmachen.wien/brand' },
       { label: 'GitHub', url: 'https://github.com/wirmachenwien/city-changers' },
     ],
-    topics: ['urbanism', 'civic tech', 'open knowledge'],
+    topics: ['urbanism', 'civic tech', 'open knowledge', 'design'],
   },
   {
     id: 'transitle',
