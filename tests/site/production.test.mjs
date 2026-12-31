@@ -117,6 +117,37 @@ test('language and theme controls persist across reloads', async t => {
   assert.equal(await page.$eval('main h1', el => el.textContent), content.translations.de.about.whoIAm);
 });
 
+for (const width of [1280, 390]) {
+  test(`About pins the portraits, then releases the page (${width}px)`, async t => {
+    const page = await open(t, '/about', width);
+    await page.waitForSelector('#about-hero figure');
+    await page.evaluate(() => document.fonts.ready);
+    const scroll = y => page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), y);
+    const portraitTop = () => page.$eval('figure', el => el.getBoundingClientRect().top);
+    const initial = await portraitTop();
+    await scroll(150);
+    const pinned = await portraitTop();
+    assert.ok(pinned < initial && pinned >= await page.$eval('header', el => el.offsetHeight));
+    await scroll(380);
+    await page.waitForSelector('figcaption a[href="http://marlenelandu.co.uk/"]');
+    assert.equal(await portraitTop(), pinned);
+    assert.equal(await page.$eval('header', el => el.style.borderBottomColor), 'transparent');
+    await scroll(700);
+    await page.waitForFunction(() => document.querySelector('header').style.borderBottomColor !== 'transparent');
+    assert.ok(await portraitTop() < pinned);
+    await scroll(0);
+    await page.waitForFunction(() => document.querySelector('figcaption').textContent.includes('Lena Holzerbauer'));
+
+    const downloads = await page.$$eval('main a[download]', async links => Promise.all(links.map(async link => {
+      const preview = link.querySelector('img');
+      preview.loading = 'eager';
+      await preview.decode();
+      return link.pathname;
+    })));
+    assert.deepEqual(downloads, ['/static/portrait.jpg', '/static/portrait-marlene-landu.jpg']);
+  });
+}
+
 test('work combines status and type filters while ignoring an invalid topic', async t => {
   const page = await open(t, '/work?status=current&type=tool&topic=unknown-topic');
   const expected = content.projects.filter(p => p.status === 'current' && p.type === 'tool');

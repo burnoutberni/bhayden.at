@@ -17,7 +17,7 @@ export function optimizeImages(): Plugin {
           const file = name.split(path.sep).join('/');
           if (!/\.(png|jpe?g)$/i.test(file)) continue;
           // Root-level icons and archived hero originals are not inline content.
-          if (!file.includes('/') && file !== 'portrait.jpg') continue;
+          if (!file.includes('/') && !file.startsWith('portrait')) continue;
 
           const input = path.join(root, name);
           const image = sharp(input);
