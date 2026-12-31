@@ -6,9 +6,10 @@ import { notes } from '@/data/notes';
 import { getAllNoteMediaSources } from '@/data/noteMedia';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import ProjectCard from '@/components/ProjectCard';
+import Showcase from '@/components/Showcase';
 import ExternalLinkGlyph from '@/components/ExternalLinkGlyph';
-import { useMediaQueue } from '@/hooks/useMediaQueue';
 import ExternalLink from '@/components/ExternalLink';
+import { useMediaQueue } from '@/hooks/useMediaQueue';
 import { getProjectCardColors } from '@/lib/projectCardColors';
 
 type EverycalEvent = {
@@ -441,6 +442,8 @@ export default function Home() {
           </Link>
         </div>
       </section>
+
+      <Showcase />
 
       {/* Events */}
       <section

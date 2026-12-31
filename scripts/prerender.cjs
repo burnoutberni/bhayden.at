@@ -84,6 +84,10 @@ async function main() {
   try {
     for (const route of routes) {
       const page = await browser.newPage();
+      // Keep the static showcase stacked; the client measures its own scroll distance.
+      if (route === "/") {
+        await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+      }
 
       if (skipThirdPartyRequests) {
         await page.setRequestInterception(true);
