@@ -4,7 +4,7 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { projects } from '@/data/content';
 import FilterToolbar from '@/components/FilterToolbar';
 import NewsletterSignup from '@/components/NewsletterSignup';
-import ExternalLinkGlyph from '@/components/ExternalLinkGlyph';
+import ExternalLink from '@/components/ExternalLink';
 
 
 type ArchiveItem = {
@@ -239,19 +239,9 @@ export default function Archive() {
                     ))}
                   </div>
                   {entry.links && entry.links.length > 0 && (
-                    <div className="flex gap-3 mt-3">
+                    <div className="project-card-links flex flex-wrap gap-3 mt-3">
                       {entry.links.map((link) => (
-                        <a
-                          key={link.url}
-                          href={link.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-grotesk text-xs-custom uppercase tracking-widest transition-colors hover:underline"
-                          style={{ color: 'var(--color-page-accent)', textUnderlineOffset: '3px' }}
-                        >
-                          {link.label}
-                          <ExternalLinkGlyph />
-                        </a>
+                        <ExternalLink key={link.url} href={link.url}>{link.label}</ExternalLink>
                       ))}
                     </div>
                   )}

@@ -8,6 +8,7 @@ import NewsletterSignup from '@/components/NewsletterSignup';
 import ProjectCard from '@/components/ProjectCard';
 import ExternalLinkGlyph from '@/components/ExternalLinkGlyph';
 import { useMediaQueue } from '@/hooks/useMediaQueue';
+import ExternalLink from '@/components/ExternalLink';
 import { getProjectCardColors } from '@/lib/projectCardColors';
 
 type EverycalEvent = {
@@ -536,20 +537,9 @@ export default function Home() {
                           </div>
                         )}
                         <div className="events-card-meta-row">
-                          <a
-                            href={eventHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="project-card-link project-card-secondary-link font-grotesk text-xs-custom uppercase tracking-widest hover:underline"
-                            onClick={(e) => e.stopPropagation()}
-                            style={{
-                              color: 'var(--events-card-accent-text)',
-                              textUnderlineOffset: '3px',
-                            }}
-                          >
+                          <ExternalLink href={eventHref} accent="var(--events-card-accent-text)">
                             {lang === 'de' ? 'In EveryCal öffnen' : 'Open in EveryCal'}
-                            <ExternalLinkGlyph />
-                          </a>
+                          </ExternalLink>
                         </div>
                       </div>
                     </article>

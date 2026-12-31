@@ -1,6 +1,6 @@
 import type { Project } from '@/data/content';
 import type { KeyboardEvent } from 'react';
-import ExternalLinkGlyph from '@/components/ExternalLinkGlyph';
+import ExternalLink from '@/components/ExternalLink';
 
 type CardColors = {
   border: string;
@@ -56,7 +56,6 @@ export default function ProjectCard({
   activeTopic,
 }: ProjectCardProps) {
   const primaryLink = links && links.length > 0 ? links[0] : null;
-  const secondaryLinks = links && links.length > 1 ? links.slice(1) : [];
   const openPrimaryLink = () => {
     if (!primaryLink) return;
     window.open(primaryLink.url, '_blank', 'noopener,noreferrer');
@@ -195,40 +194,11 @@ export default function ProjectCard({
       </div>
 
       {primaryLink && (
-        <div className="project-card-links flex gap-3 mt-auto pt-4">
-          <a
-            href={primaryLink.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(event) => event.stopPropagation()}
-            className={`project-card-link project-card-primary-link font-grotesk text-xs-custom uppercase tracking-widest transition-colors hover:underline ${usesLimeHighlight ? 'accent-highlight highlight-invert' : ''}`}
-            style={{
-              color: usesLimeHighlight ? undefined : colors.text,
-              padding: usesLimeHighlight ? 0 : undefined,
-              textUnderlineOffset: '3px',
-            }}
-          >
-            {primaryLink.label}
-            <ExternalLinkGlyph />
-          </a>
-          {secondaryLinks.map((link, index) => (
-            <a
-              key={link.url}
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(event) => event.stopPropagation()}
-            className={`project-card-link project-card-secondary-link font-grotesk text-xs-custom uppercase tracking-widest hover:underline ${usesLimeHighlight ? 'accent-highlight highlight-invert' : ''}`}
-              style={{
-                color: usesLimeHighlight ? undefined : colors.text,
-                padding: usesLimeHighlight ? 0 : undefined,
-                textUnderlineOffset: '3px',
-                transitionDelay: `${index * 55}ms`,
-              }}
-            >
+        <div className="project-card-links flex flex-wrap gap-3 mt-auto pt-4">
+          {links?.map((link, index) => (
+            <ExternalLink key={link.url} href={link.url} accent={colors.border} cardIndex={index}>
               {link.label}
-              <ExternalLinkGlyph />
-            </a>
+            </ExternalLink>
           ))}
         </div>
       )}
