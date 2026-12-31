@@ -56,7 +56,10 @@ export const projects: Project[] = [
     location: 'Vienna',
     role: 'Founder & Developer',
     roleDe: 'Gründer & Entwickler',
-    links: [{ label: 'GitHub', url: 'https://github.com/burnoutberni/everycal' }],
+    links: [
+      { label: 'Website', url: 'https://everycal.org' },
+      { label: 'GitHub', url: 'https://github.com/burnoutberni/everycal' },
+    ],
     topics: ['civic tech', 'open knowledge'],
   },
   {
