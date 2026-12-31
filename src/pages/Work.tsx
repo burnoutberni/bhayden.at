@@ -100,7 +100,7 @@ export default function Work() {
       const bStart = b.startYear ?? 0;
       if (aStart !== bStart) return bStart - aStart;
 
-      return a.title.localeCompare(b.title);
+      return a.title.localeCompare(b.title, 'en');
     });
 
   const toggleStatusFilter = (status: string) => {

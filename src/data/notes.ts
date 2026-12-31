@@ -1,4 +1,5 @@
 export interface Note {
+  filePath: string;
   id: string;
   title: string;
   date: string;
@@ -73,6 +74,7 @@ function toNote(filePath: string, raw: string): Note {
   }
 
   return {
+    filePath,
     id,
     title,
     date,

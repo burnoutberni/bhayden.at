@@ -71,7 +71,7 @@ export default function Archive() {
       .sort((a, b) => {
         const startDiff = getStartYear(a.period) - getStartYear(b.period);
         if (startDiff !== 0) return startDiff;
-        return a.title.localeCompare(b.title);
+        return a.title.localeCompare(b.title, 'en');
       }),
     []
   );

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, useEffect, useMemo } from 'react';
 import type {
   AnchorHTMLAttributes,
   ComponentType,
@@ -37,60 +37,21 @@ const mdxComponents = {
   figcaption: (props: HTMLAttributes<HTMLElement>) => <figcaption className="note-figcaption" {...props} />,
 };
 
+type NoteModule = { default: ComponentType<{ components: typeof mdxComponents }> };
+const modules = import.meta.glob<NoteModule>('../content/notes/*.{md,mdx}', { query: '?note' });
+const articles = Object.fromEntries(Object.entries(modules).map(([path, load]) => [path, lazy(load)]));
+
 export default function NoteDetail() {
   const { t, lang } = useLanguage();
   const { enqueueSource } = useMediaQueue();
   const { slug } = useParams();
   const note = slug ? getNoteBySlug(slug) : undefined;
   const mediaItems = useMemo(() => (slug ? getNoteMedia(slug) : []), [slug]);
-  const [MdxContent, setMdxContent] = useState<ComponentType<{ components?: typeof mdxComponents }> | null>(null);
-  const [renderError, setRenderError] = useState<string | null>(null);
-
-  const content = useMemo(() => note?.body || '', [note?.body]);
 
   useEffect(() => {
     if (!slug || !note || !mediaItems.length) return;
     enqueueSource(slug, note.title, mediaItems, `/notes/${slug}`);
   }, [enqueueSource, note, mediaItems, slug]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadMdx() {
-      if (!note) {
-        setMdxContent(null);
-        setRenderError(null);
-        return;
-      }
-
-      try {
-        const [{ evaluate }, jsxRuntime] = await Promise.all([
-          import('@mdx-js/mdx'),
-          import('react/jsx-runtime'),
-        ]);
-
-        const evaluated = await evaluate(content, {
-          ...jsxRuntime,
-          development: false,
-        });
-
-        if (!cancelled) {
-          setMdxContent(() => evaluated.default as ComponentType<{ components?: typeof mdxComponents }>);
-          setRenderError(null);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setRenderError(error instanceof Error ? error.message : 'Failed to render note content.');
-          setMdxContent(null);
-        }
-      }
-    }
-
-    void loadMdx();
-    return () => {
-      cancelled = true;
-    };
-  }, [content, note]);
 
   if (!note) {
     return (
@@ -106,6 +67,7 @@ export default function NoteDetail() {
     );
   }
 
+  const MdxContent = articles[note.filePath];
   return (
     <div className="pt-20">
       <section className="px-6 py-12 md:py-16" style={{ borderBottom: '2px solid var(--color-border-brutalist)' }}>
@@ -136,17 +98,7 @@ export default function NoteDetail() {
 
       <section className="px-6 py-12">
         <article className="max-w-[800px] mx-auto">
-          {renderError ? (
-            <p className="font-grotesk text-sm-custom" style={{ color: 'var(--color-ink-muted)' }}>
-              {renderError}
-            </p>
-          ) : MdxContent ? (
-            <MdxContent components={mdxComponents} />
-          ) : (
-            <p className="font-grotesk text-sm-custom" style={{ color: 'var(--color-ink-muted)' }}>
-              {t.noteDetail.loading}
-            </p>
-          )}
+          <MdxContent components={mdxComponents} />
         </article>
       </section>
       <NewsletterSignup />

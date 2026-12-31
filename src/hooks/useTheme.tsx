@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useContext, useEffect, useState, type ReactNode } from 'react';
 
 type Theme = 'light' | 'dark';
 
@@ -13,25 +13,23 @@ const ThemeContext = createContext<ThemeContextValue>({
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window !== 'undefined') {
-      const domTheme = document.documentElement.getAttribute('data-theme');
-      if (domTheme === 'dark' || domTheme === 'light') return domTheme;
-
-      const stored = localStorage.getItem('theme') as Theme | null;
-      if (stored === 'dark' || stored === 'light') return stored;
-
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      return prefersDark ? 'dark' : 'light';
-    }
-    return 'light';
-  });
+  const [preference, setTheme] = useState<Theme>();
+  const theme = preference ?? 'light';
 
   useEffect(() => {
     const html = document.documentElement;
+    if (!preference) {
+      // index.html applies the stored or system theme before first paint.
+      startTransition(() => setTheme(html.dataset.theme === 'dark' ? 'dark' : 'light'));
+      return;
+    }
     html.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
-  }, [theme]);
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      // The theme still works when storage is unavailable.
+    }
+  }, [theme, preference]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));

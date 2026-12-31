@@ -33,6 +33,14 @@ async function open(t, path, width = 1280) {
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
+  // Capture the parsed HTML before deferred module scripts can replace it.
+  await page.evaluateOnNewDocument(() => {
+    document.addEventListener('readystatechange', () => {
+      if (document.readyState === 'interactive') {
+        window.staticHeading = document.querySelector('main h1');
+      }
+    });
+  });
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
   await page.setViewport({ width, height: 900 });
   await page.setRequestInterception(true);
@@ -42,19 +50,7 @@ async function open(t, path, width = 1280) {
     return request.abort();
   });
   const errors = [];
-  // The current client-generated snapshots trigger one recoverable mismatch per load.
-  let hydrationReported = false;
-  page.on('pageerror', error => {
-    if (!hydrationReported && error.message.startsWith('Minified React error #418;')) {
-      hydrationReported = true;
-      t.diagnostic(`React hydration mismatch (#418) on ${page.url()}`);
-      return;
-    }
-    errors.push(error.message);
-  });
-  page.on('request', request => {
-    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) hydrationReported = false;
-  });
+  page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
     if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
   });
@@ -71,7 +67,6 @@ const headings = {
   '/imprint': 'Imprint', '/404.html': 'Page not found',
 };
 
-// Inspect the saved HTML without executing React or falling back to index.html.
 for (const path of [...config.include, '/404.html', ...notes.map(n => `/notes/${n.slug}`)]) {
   test(`prerendered ${path}`, async t => {
     const page = await browser.newPage();
@@ -86,6 +81,13 @@ for (const path of [...config.include, '/404.html', ...notes.map(n => `/notes/${
       assert.ok(await page.$('main article :is(p.text-base-custom, h2, ul, ol, figure, blockquote, pre)'), 'Missing rendered note body');
     }
     if (path === '/404.html') assert.ok(await page.$('main a[href="/"]'));
+  });
+
+  test(`hydration reuses the rendered heading on ${path}`, async t => {
+    const page = await open(t, path);
+    // Lazy routes may still be hydrating after the navigation becomes interactive.
+    await page.waitForNetworkIdle({ idleTime: 150 });
+    assert.ok(await page.evaluate(() => window.staticHeading?.isConnected));
   });
 }
 
@@ -115,6 +117,7 @@ test('language and theme controls persist across reloads', async t => {
   await page.waitForSelector('html[lang="de"][data-theme="dark"] nav button[aria-label="Theme umschalten"]');
   await page.waitForSelector('main h1');
   assert.equal(await page.$eval('main h1', el => el.textContent), content.translations.de.about.whoIAm);
+  assert.ok(await page.evaluate(() => window.staticHeading?.isConnected));
 });
 
 test('work combines status and type filters while ignoring an invalid topic', async t => {

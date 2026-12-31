@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useContext, useEffect, useState, type ReactNode } from 'react';
 import { translations } from '@/data/content';
 
 export type Lang = 'en' | 'de';
@@ -34,11 +34,16 @@ const LanguageContext = createContext<LanguageContextValue>({
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(getInitialLanguage);
+  const [preference, setLang] = useState<Lang>();
+  const lang = preference ?? 'en';
 
   const t = translations[lang];
 
   useEffect(() => {
+    if (!preference) {
+      startTransition(() => setLang(getInitialLanguage()));
+      return;
+    }
     document.documentElement.lang = lang;
 
     try {
@@ -46,7 +51,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage failures and keep the UI functional.
     }
-  }, [lang]);
+  }, [lang, preference]);
 
   return (
     <LanguageContext.Provider value={{ lang, setLang, t }}>
