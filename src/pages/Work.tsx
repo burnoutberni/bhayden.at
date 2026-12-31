@@ -33,6 +33,7 @@ const consolidatedTopicLabels: Record<string, { en: string; de: string }> = {
   politics: { en: 'Politics', de: 'Politik' },
   'spaces': { en: 'Spaces', de: 'Räume' },
   migration: { en: 'Migration', de: 'Migration' },
+  'public service': { en: 'Public service', de: 'Öffentlicher Dienst' },
 };
 
 export default function Work() {
