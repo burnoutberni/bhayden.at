@@ -124,12 +124,28 @@ for (const width of [1280, 390]) {
     await page.evaluate(() => document.fonts.ready);
     const scroll = y => page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), y);
     const portraitTop = () => page.$eval('figure', el => el.getBoundingClientRect().top);
+    const waitForPortraitStack = expected => page.waitForFunction(state => {
+      const frame = document.querySelector('#about-hero figure > div').getBoundingClientRect();
+      const [first, second] = Array.from(
+        document.querySelectorAll('#about-hero figure img'),
+        img => img.getBoundingClientRect(),
+      );
+      const near = (a, b) => Math.abs(a - b) < 1;
+      if (state === 0) {
+        return near(first.left, frame.left) && near(first.top, frame.top)
+          && near(second.left - frame.left, 8) && near(second.top - frame.top, 8);
+      }
+      return first.bottom <= frame.top + 1
+        && near(second.left, frame.left) && near(second.top, frame.top);
+    }, {}, expected);
+    await waitForPortraitStack(0);
     const initial = await portraitTop();
     await scroll(150);
     const pinned = await portraitTop();
     assert.ok(pinned < initial && pinned >= await page.$eval('header', el => el.offsetHeight));
     await scroll(380);
     await page.waitForSelector('figcaption a[href="http://marlenelandu.co.uk/"]');
+    await waitForPortraitStack(1);
     assert.equal(await portraitTop(), pinned);
     assert.equal(await page.$eval('header', el => el.style.borderBottomColor), 'transparent');
     await scroll(700);
@@ -137,6 +153,7 @@ for (const width of [1280, 390]) {
     assert.ok(await portraitTop() < pinned);
     await scroll(0);
     await page.waitForFunction(() => document.querySelector('figcaption').textContent.includes('Lena Holzerbauer'));
+    await waitForPortraitStack(0);
 
     const downloads = await page.$$eval('main a[download]', async links => Promise.all(links.map(async link => {
       const preview = link.querySelector('img');
