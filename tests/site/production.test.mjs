@@ -137,6 +137,62 @@ test('mobile menu navigates and closes on route change', async t => {
   assert.equal(await page.$('#mobile-navigation'), null);
 });
 
+async function expandPlayer(page) {
+  await page.locator('.mobile-media-video-open').click();
+  await page.waitForSelector('.mobile-media-handle', { visible: true });
+  await page.waitForFunction(() => document.body.style.overflow === 'hidden');
+}
+
+async function expectDocked(page) {
+  await page.waitForSelector('.mobile-media-video-open', { visible: true });
+  await page.waitForFunction(() => document.body.style.overflow !== 'hidden');
+  assert.equal(await page.$('.mobile-media-backdrop'), null);
+}
+
+test('mobile player starts docked on a first visit', async t => {
+  const page = await open(t, '/', 390);
+  await expectDocked(page);
+  assert.equal(await page.$('.note-media-player-desktop'), null);
+});
+
+test('desktop uses its own player without the mobile overlay or reserved space', async t => {
+  const page = await open(t, '/');
+  await page.waitForSelector('.note-media-player-desktop');
+  assert.equal(await page.$('.mobile-media-overlay'), null);
+  assert.equal(await page.$('body.has-mobile-media-player'), null);
+});
+
+test('following the expanded player’s source link docks it and restores scrolling', async t => {
+  const page = await open(t, '/', 390);
+  await expandPlayer(page);
+  const source = '.mobile-media-summary a';
+  const href = await page.$eval(source, link => link.href);
+  await page.locator(source).click();
+  await page.waitForSelector('main article');
+  assert.equal(page.url(), href);
+  await expectDocked(page);
+});
+
+test('back navigation during a drag lets the player reopen at the top', async t => {
+  const page = await open(t, '/', 390);
+  await page.click('[aria-controls="mobile-navigation"]');
+  await page.locator('#mobile-navigation a[href="/notes"]').click();
+  await page.waitForFunction(() => document.querySelector('main h1')?.textContent === 'Notes');
+  await expandPlayer(page);
+
+  await page.hover('.mobile-media-handle');
+  await page.mouse.down();
+  await page.mouse.move(195, 140);
+  await page.waitForFunction(() => document.querySelector('.mobile-media-sheet').getBoundingClientRect().top > 80);
+  // Navigate before pointerup so the drag handler cannot reset the offset first.
+  await page.goBack();
+  await page.waitForFunction(() => location.pathname === '/');
+  await expectDocked(page);
+  await page.mouse.up();
+  await expandPlayer(page);
+  await page.waitForFunction(() => document.querySelector('.mobile-media-sheet').getBoundingClientRect().top === 0);
+});
+
 test('filter deep links, resetting filters and reading a note', async t => {
   const page = await open(t, '/notes?topic=urbanism&language=sv');
   await page.waitForFunction(() => !document.querySelector('main article'));
