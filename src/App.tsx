@@ -152,7 +152,7 @@ export default function App() {
             </a>
             <Navigation />
             <main id="main-content" tabIndex={-1}>
-              <ErrorBoundary key={stripLangPrefix(pathname)} fallback={<RouteErrorFallback />}>
+              <ErrorBoundary key={stripLangPrefix(pathname)} resetKey={pathname} fallback={<RouteErrorFallback />}>
                 <Suspense
                   fallback={
                     <div className="px-6 py-16">

@@ -5,6 +5,7 @@ interface ErrorBoundaryProps {
   children: ReactNode;
   fallback: ReactNode;
   onError?: (error: Error, info: ErrorInfo) => void;
+  resetKey?: string;
 }
 
 interface ErrorBoundaryState {
@@ -16,6 +17,12 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
 
   static getDerivedStateFromError(): ErrorBoundaryState {
     return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: ErrorBoundaryProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
