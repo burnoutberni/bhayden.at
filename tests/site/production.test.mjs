@@ -209,3 +209,91 @@ test('filter deep links, resetting filters and reading a note', async t => {
   await page.waitForSelector('main article p a');
   assert.equal(await page.$eval('main h1', el => el.textContent), notesData.getNoteBySlug('taborstrasse-jetzt-mitreden').title);
 });
+
+async function openWithInterceptor(t, path, shouldBlock) {
+  const context = await browser.createBrowserContext();
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
+  await page.setViewport({ width: 1280, height: 900 });
+  await page.setRequestInterception(true);
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin !== origin && url.protocol !== 'data:') return request.abort();
+    if (shouldBlock(url)) return request.abort('failed');
+    return request.continue();
+  });
+  const response = await page.goto(origin + path);
+  assert.equal(response.status(), 200);
+  await page.waitForFunction(() => localStorage.getItem('language') !== null);
+  return page;
+}
+
+test('failed note chunk on direct visit shows note error fallback and recovers on reload', async t => {
+  const slug = 'wikimania-2026';
+  const note = notesData.getNoteBySlug(slug);
+  let blockNote = true;
+  const page = await openWithInterceptor(
+    t,
+    `/notes/${slug}`,
+    url => blockNote && url.pathname.includes(slug) && url.pathname.endsWith('.js'),
+  );
+
+  await page.waitForSelector('main article [role="alert"]');
+  assert.ok(await page.$('header nav'), 'Navigation should remain visible');
+  assert.ok(await page.$('footer'), 'Footer should remain visible');
+  assert.equal(await page.$eval('main h1', el => el.textContent.trim()), note.title);
+  assert.equal(
+    await page.$eval('main article [role="alert"] h2', el => el.textContent.trim()),
+    content.translations.en.errors.noteLoadTitle,
+  );
+
+  blockNote = false;
+  await Promise.all([
+    page.waitForNavigation(),
+    page.click('main article [role="alert"] button'),
+  ]);
+  await page.waitForSelector('main article p.text-base-custom');
+  assert.equal(await page.$('main article [role="alert"]'), null);
+});
+
+test('failed note chunk on client-side navigation keeps shell and resets on route change', async t => {
+  const slug = 'wikimania-2026';
+  const note = notesData.getNoteBySlug(slug);
+  const page = await openWithInterceptor(
+    t,
+    '/notes',
+    url => url.pathname.includes(slug) && url.pathname.endsWith('.js'),
+  );
+
+  await page.click(`main article a[href="/notes/${slug}"]`);
+  await page.waitForSelector('main article [role="alert"]');
+  assert.ok(await page.$('header nav'), 'Navigation should remain visible');
+  assert.equal(await page.$eval('main h1', el => el.textContent.trim()), note.title);
+
+  await page.click('header nav a[href="/notes"]');
+  await page.waitForFunction(() => document.querySelector('main h1')?.textContent === 'Notes');
+  assert.equal(await page.$('[role="alert"]'), null);
+});
+
+test('failed lazy route chunk shows route error fallback and resets on navigation', async t => {
+  const page = await openWithInterceptor(
+    t,
+    '/',
+    url => /\/assets\/About-[^/]+\.js$/.test(url.pathname),
+  );
+
+  await page.click('header nav a[href="/about"]');
+  await page.waitForSelector('main [role="alert"]');
+  assert.ok(await page.$('header nav'), 'Navigation should remain visible');
+  assert.ok(await page.$('footer'), 'Footer should remain visible');
+  assert.equal(
+    await page.$eval('main [role="alert"] h1', el => el.textContent.trim()),
+    content.translations.en.errors.pageLoadTitle,
+  );
+
+  await page.click('main [role="alert"] a[href="/"]');
+  await page.waitForFunction(() => document.querySelector('main h1')?.textContent === 'Bernhard Hayden');
+  assert.equal(await page.$('[role="alert"]'), null);
+});

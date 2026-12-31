@@ -1,4 +1,4 @@
-import { lazy, useEffect, useMemo } from 'react';
+import { Suspense, lazy, useEffect, useMemo } from 'react';
 import type {
   AnchorHTMLAttributes,
   ComponentType,
@@ -11,6 +11,7 @@ import { Link, useParams } from 'react-router';
 import { getNoteBySlug } from '@/data/notes';
 import { getNoteMedia } from '@/data/noteMedia';
 import { contentImage } from '@/lib/contentImage';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useMediaQueue } from '@/hooks/useMediaQueue';
@@ -40,6 +41,35 @@ const mdxComponents = {
 type NoteModule = { default: ComponentType<{ components: typeof mdxComponents }> };
 const modules = import.meta.glob<NoteModule>('../content/notes/*.{md,mdx}', { query: '?note' });
 const articles = Object.fromEntries(Object.entries(modules).map(([path, load]) => [path, lazy(load)]));
+
+function NoteErrorFallback() {
+  const { t } = useLanguage();
+
+  return (
+    <div
+      role="alert"
+      className="p-6"
+      style={{
+        border: '2px solid var(--color-border-brutalist)',
+        borderRadius: 'var(--radius-soft)',
+      }}
+    >
+      <h2 className="font-serif text-2xl-custom mb-2" style={{ color: 'var(--color-ink)' }}>
+        {t.errors.noteLoadTitle}
+      </h2>
+      <p className="font-grotesk text-base-custom mb-5" style={{ color: 'var(--color-ink-muted)' }}>
+        {t.errors.noteLoadMessage}
+      </p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="pill-button"
+      >
+        {t.errors.reload}
+      </button>
+    </div>
+  );
+}
 
 export default function NoteDetail() {
   const { t, lang } = useLanguage();
@@ -98,7 +128,17 @@ export default function NoteDetail() {
 
       <section className="px-6 py-12">
         <article className="max-w-[800px] mx-auto">
-          <MdxContent components={mdxComponents} />
+          <ErrorBoundary key={note.filePath} fallback={<NoteErrorFallback />}>
+            <Suspense
+              fallback={
+                <p className="font-grotesk text-sm-custom" style={{ color: 'var(--color-ink-muted)' }}>
+                  {t.noteDetail.loading}
+                </p>
+              }
+            >
+              <MdxContent components={mdxComponents} />
+            </Suspense>
+          </ErrorBoundary>
         </article>
       </section>
       <NewsletterSignup />

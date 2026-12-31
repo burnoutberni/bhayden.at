@@ -519,6 +519,14 @@ export const translations = {
       hide: 'Hide',
       emailAddress: 'Email address',
     },
+    errors: {
+      pageLoadTitle: 'Could not load this page',
+      pageLoadMessage: 'Something went wrong while loading this page. Check your connection and try reloading.',
+      noteLoadTitle: 'Could not load this note',
+      noteLoadMessage: 'The note content failed to load. Check your connection and try reloading the page.',
+      reload: 'Reload page',
+      backToHome: 'Back to home',
+    },
   },
   de: {
     nav: {
@@ -659,6 +667,14 @@ export const translations = {
       show: 'Anzeigen',
       hide: 'Ausblenden',
       emailAddress: 'E-Mail-Adresse',
+    },
+    errors: {
+      pageLoadTitle: 'Seite konnte nicht geladen werden',
+      pageLoadMessage: 'Beim Laden dieser Seite ist ein Fehler aufgetreten. Prüfe deine Verbindung und lade die Seite neu.',
+      noteLoadTitle: 'Notiz konnte nicht geladen werden',
+      noteLoadMessage: 'Der Inhalt dieser Notiz konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.',
+      reload: 'Seite neu laden',
+      backToHome: 'Zur Startseite',
     },
   },
 };
