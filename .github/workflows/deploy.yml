@@ -26,7 +26,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6.1.1
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -68,6 +68,7 @@ jobs:
           source: "dist/*"
           target: "${{ secrets.DEPLOY_DIST_PATH }}.tmp"
           strip_components: 1
+          rm: true
 
       - name: Swap new dist into place
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -77,13 +78,35 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           port: ${{ secrets.SSH_PORT || 22 }}
           key: ${{ secrets.SSH_KEY }}
-          script_stop: true
           script: |
-            setopt NULL_GLOB
+            set -eu
             DEPLOY_PATH="${{ secrets.DEPLOY_DIST_PATH }}"
-            if [ -d "$DEPLOY_PATH" ]; then
-              rm -rf "$DEPLOY_PATH.old"
-              mv "$DEPLOY_PATH" "$DEPLOY_PATH.old"
+            TMP_PATH="${DEPLOY_PATH}.tmp"
+            OLD_PATH="${DEPLOY_PATH}.old"
+
+            if [ -z "$DEPLOY_PATH" ]; then
+              echo "DEPLOY_DIST_PATH is empty" >&2
+              exit 1
             fi
-            mv "$DEPLOY_PATH.tmp" "$DEPLOY_PATH"
-            rm -rf "$DEPLOY_PATH.old"
+
+            if [ ! -f "$TMP_PATH/index.html" ] || [ ! -d "$TMP_PATH/assets" ]; then
+              echo "Uploaded build at $TMP_PATH is incomplete" >&2
+              exit 1
+            fi
+
+            HAD_PREVIOUS=0
+            if [ -d "$DEPLOY_PATH" ]; then
+              rm -rf "$OLD_PATH"
+              mv "$DEPLOY_PATH" "$OLD_PATH"
+              HAD_PREVIOUS=1
+            fi
+
+            if ! mv "$TMP_PATH" "$DEPLOY_PATH"; then
+              echo "Failed to move $TMP_PATH into $DEPLOY_PATH; restoring previous deployment" >&2
+              if [ "$HAD_PREVIOUS" -eq 1 ] && [ -d "$OLD_PATH" ]; then
+                mv "$OLD_PATH" "$DEPLOY_PATH"
+              fi
+              exit 1
+            fi
+
+            rm -rf "$OLD_PATH"
