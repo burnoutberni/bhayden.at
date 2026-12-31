@@ -20,6 +20,12 @@ pnpm run preview
 
 This creates a production build in `dist/`.
 
+For note images, put JPEGs and PNGs in a subfolder of `public/static/` and use
+the original `/static/...` URL in Markdown. Production builds serve smaller
+WebP copies when available, including for the About portrait. Use `.lossless.png`
+for new diagrams with text. Markdown images lazy-load by default; for a lead
+image use `<NoteImage src="/static/..." alt="..." loading="eager" />`.
+
 ## Deploy
 
 Deploy the contents of `dist/` to any static hosting provider (for example: Netlify, Vercel static output, Cloudflare Pages, or GitHub Pages).
