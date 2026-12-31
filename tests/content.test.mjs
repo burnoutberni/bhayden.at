@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
-import { content, media, notesData } from './data.mjs';
+import { content, i18nRouting, media, notesData } from './data.mjs';
 
 const { notes, noteTopics, getNoteBySlug } = notesData;
 const { projects, translations } = content;
@@ -59,4 +59,36 @@ test('media queue resolves to published notes and playable local assets', () => 
   }
   assert.deepEqual(media.getAllNoteMediaSources({ filter: () => false }), []);
   assert.deepEqual(media.getNoteMedia('unknown/slug'), []);
+});
+
+test('language routing helpers extract, strip and apply /en and /de prefixes', () => {
+  const { extractLangFromPathname, stripLangPrefix, withLangPrefix } = i18nRouting;
+
+  assert.equal(extractLangFromPathname('/'), null);
+  assert.equal(extractLangFromPathname('/notes'), null);
+  assert.equal(extractLangFromPathname('/english'), null);
+  assert.equal(extractLangFromPathname('/design'), null);
+  assert.equal(extractLangFromPathname('/en'), 'en');
+  assert.equal(extractLangFromPathname('/en/'), 'en');
+  assert.equal(extractLangFromPathname('/en/notes'), 'en');
+  assert.equal(extractLangFromPathname('/de'), 'de');
+  assert.equal(extractLangFromPathname('/de/notes/wikimania-2026'), 'de');
+
+  assert.equal(stripLangPrefix('/'), '/');
+  assert.equal(stripLangPrefix('/en'), '/');
+  assert.equal(stripLangPrefix('/en/'), '/');
+  assert.equal(stripLangPrefix('/de'), '/');
+  assert.equal(stripLangPrefix('/de/'), '/');
+  assert.equal(stripLangPrefix('/de/notes'), '/notes');
+  assert.equal(stripLangPrefix('/de/notes/'), '/notes');
+  assert.equal(stripLangPrefix('/en/notes/wikimania-2026'), '/notes/wikimania-2026');
+  assert.equal(stripLangPrefix('/english'), '/english');
+
+  assert.equal(withLangPrefix('/', null), '/');
+  assert.equal(withLangPrefix('/notes', null), '/notes');
+  assert.equal(withLangPrefix('/', 'de'), '/de');
+  assert.equal(withLangPrefix('/notes', 'de'), '/de/notes');
+  assert.equal(withLangPrefix('/work?topic=urbanism', 'de'), '/de/work?topic=urbanism');
+  assert.equal(withLangPrefix('/archive#project-1', 'en'), '/en/archive#project-1');
+  assert.equal(withLangPrefix('/de/notes', 'en'), '/en/notes');
 });

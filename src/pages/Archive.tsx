@@ -34,7 +34,7 @@ function getStartYear(period: string): number {
 }
 
 export default function Archive() {
-  const { lang, t } = useLanguage();
+  const { lang, localizePath, t } = useLanguage();
   const filtersRef = useRef<HTMLElement | null>(null);
 
   const timelineEntries = useMemo<ArchiveItem[]>(
@@ -260,7 +260,7 @@ export default function Archive() {
               : 'For ongoing and current work, head over to the Work page.'}
           </p>
           <Link
-            to="/work"
+            to={localizePath('/work')}
             className="font-grotesk text-sm-custom inline-flex items-center gap-1 transition-colors link-with-arrow"
             style={{ color: 'var(--color-page-accent)', textUnderlineOffset: '4px' }}
           >

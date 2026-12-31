@@ -14,6 +14,7 @@ import { Maximize2, Minimize2, Pause, Play, RotateCcw } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useLanguage } from '@/hooks/useLanguage';
+import { stripLangPrefix } from '@/lib/i18nRouting';
 import { useMediaQueue } from '@/hooks/useMediaQueue';
 import { useVideoLoadState } from '@/hooks/useVideoLoadState';
 import { useOverlayMediaPlayback } from '@/hooks/useOverlayMediaPlayback';
@@ -793,6 +794,7 @@ function DesktopExpandedView({
   retryVideo,
   hasVideoError,
   isVideoLoading,
+  localizePath,
   shouldShowSourceLink,
   t,
   toggleMuted,
@@ -820,6 +822,7 @@ function DesktopExpandedView({
   retryVideo: () => void;
   hasVideoError: boolean;
   isVideoLoading: boolean;
+  localizePath: (path: string) => string;
   shouldShowSourceLink: boolean;
   t: ReturnType<typeof useLanguage>['t'];
   toggleMuted: () => void;
@@ -927,7 +930,7 @@ function DesktopExpandedView({
               {shouldShowSourceLink ? t.mediaPlayer.readMore : t.mediaPlayer.fromThisNote}
             </p>
             {shouldShowSourceLink && activeItem.sourceHref ? (
-              <Link to={activeItem.sourceHref} className="note-media-caption-link" draggable={false}>
+              <Link to={localizePath(activeItem.sourceHref)} className="note-media-caption-link" draggable={false}>
                 {activeItem.sourceTitle}
               </Link>
             ) : (
@@ -966,6 +969,7 @@ function DesktopLauncherView({
   playFromLauncher,
   progress,
   setHoveredScrubSegment,
+  localizePath,
   shouldShowLauncherReadMore,
   t,
   updateHoveredScrubSegment,
@@ -985,6 +989,7 @@ function DesktopLauncherView({
   playFromLauncher: () => void;
   progress: number;
   setHoveredScrubSegment: React.Dispatch<React.SetStateAction<number | null>>;
+  localizePath: (path: string) => string;
   shouldShowLauncherReadMore: boolean;
   t: ReturnType<typeof useLanguage>['t'];
   updateHoveredScrubSegment: (element: HTMLElement, clientX: number) => void;
@@ -1055,7 +1060,7 @@ function DesktopLauncherView({
       {shouldShowLauncherReadMore ? (
         <div className={`note-media-launcher-readmore${isLauncherReadMoreAbove ? ' is-above' : ''}`}>
           <p className="note-media-kicker">{t.mediaPlayer.readMore}</p>
-          <Link to={activeItem.sourceHref!} className="note-media-caption-link" data-no-drag="true">
+          <Link to={localizePath(activeItem.sourceHref!)} className="note-media-caption-link" data-no-drag="true">
             {activeItem.sourceTitle}
           </Link>
         </div>
@@ -1066,8 +1071,9 @@ function DesktopLauncherView({
 
 export default function DesktopMediaOverlay() {
   const isMobile = useIsMobile();
-  const { pathname } = useLocation();
-  const { t } = useLanguage();
+  const { pathname: rawPathname } = useLocation();
+  const pathname = stripLangPrefix(rawPathname);
+  const { t, localizePath } = useLanguage();
   const {
     queue,
     activeIndex,
@@ -1435,6 +1441,7 @@ export default function DesktopMediaOverlay() {
         retryVideo={retryVideo}
         hasVideoError={hasVideoError}
         isVideoLoading={isVideoLoading}
+        localizePath={localizePath}
         shouldShowSourceLink={shouldShowSourceLink}
         t={t}
         toggleMuted={toggleMuted}
@@ -1458,6 +1465,7 @@ export default function DesktopMediaOverlay() {
           playFromLauncher={playFromLauncher}
           progress={progress}
           setHoveredScrubSegment={setHoveredScrubSegment}
+          localizePath={localizePath}
           shouldShowLauncherReadMore={shouldShowLauncherReadMore}
           t={t}
           updateHoveredScrubSegment={updateHoveredScrubSegment}

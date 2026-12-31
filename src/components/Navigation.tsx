@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTheme } from '@/hooks/useTheme';
 import { useLanguage } from '@/hooks/useLanguage';
+import { stripLangPrefix } from '@/lib/i18nRouting';
 
 export default function Navigation() {
   const { theme, toggleTheme } = useTheme();
-  const { lang, setLang, t } = useLanguage();
+  const { lang, setLang, localizePath, t } = useLanguage();
   const location = useLocation();
+  const canonicalPath = stripLangPrefix(location.pathname);
   const [scrolled, setScrolled] = useState(false);
   const [pastPortraits, setPastPortraits] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -14,7 +16,7 @@ export default function Navigation() {
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 50);
-      if (location.pathname === '/about') {
+      if (canonicalPath === '/about') {
         const page = document.getElementById('about-content');
         setPastPortraits(!!page && page.getBoundingClientRect().top < parseFloat(page.style.top));
       }
@@ -26,7 +28,7 @@ export default function Navigation() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [location.pathname]);
+  }, [canonicalPath]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -39,8 +41,8 @@ export default function Navigation() {
     { label: t.nav.contact, path: '/contact', accent: 'var(--color-accent-cyan)' },
   ];
 
-  const isActive = (path: string) => location.pathname === path;
-  const onHero = location.pathname === '/' && !scrolled;
+  const isActive = (path: string) => canonicalPath === path;
+  const onHero = canonicalPath === '/' && !scrolled;
   const showBorder = isActive('/about') ? pastPortraits : scrolled;
   const navTextColor = onHero ? '#F5F1E8' : 'var(--color-ink)';
   const navMutedColor = onHero ? 'rgba(245, 241, 232, 0.78)' : 'var(--color-ink-muted)';
@@ -56,7 +58,7 @@ export default function Navigation() {
       <nav className="flex items-center justify-between px-6 py-3 max-w-[1400px] mx-auto" aria-label="Primary">
         {/* Logo */}
         <Link
-          to="/"
+          to={localizePath('/')}
           className="font-grotesk text-sm-custom uppercase tracking-widest font-medium hover:opacity-70 transition-opacity"
           style={{ color: navTextColor }}
         >
@@ -68,7 +70,7 @@ export default function Navigation() {
           {navLinks.map((link) => (
             <Link
               key={link.path}
-              to={link.path}
+              to={localizePath(link.path)}
               aria-current={isActive(link.path) ? 'page' : undefined}
               className="footer-page-link-trigger px-3 py-1.5 font-grotesk text-xs-custom uppercase tracking-widest transition-all duration-200"
               style={{
@@ -169,7 +171,7 @@ export default function Navigation() {
           {navLinks.map((link) => (
             <Link
               key={link.path}
-              to={link.path}
+              to={localizePath(link.path)}
               aria-current={isActive(link.path) ? 'page' : undefined}
               className="footer-page-link-trigger py-2 font-grotesk text-sm uppercase tracking-widest"
               style={{

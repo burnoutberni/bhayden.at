@@ -62,21 +62,47 @@ async function open(t, path, width = 1280) {
 }
 
 const headings = {
-  '/': 'Bernhard Hayden', '/work': 'Work', '/archive': 'Archive',
-  '/notes': 'Notes', '/about': 'Who I am', '/contact': 'Ping me',
-  '/imprint': 'Imprint', '/404.html': 'Page not found',
+  en: {
+    '/': 'Bernhard Hayden',
+    '/work': content.translations.en.work.title,
+    '/archive': content.translations.en.archive.title,
+    '/notes': content.translations.en.notes.title,
+    '/about': content.translations.en.about.whoIAm,
+    '/contact': content.translations.en.contact.title,
+    '/imprint': content.translations.en.imprint.title,
+    '/404.html': 'Page not found',
+  },
+  de: {
+    '/': 'Bernhard Hayden',
+    '/work': content.translations.de.work.title,
+    '/archive': content.translations.de.archive.title,
+    '/notes': content.translations.de.notes.title,
+    '/about': content.translations.de.about.whoIAm,
+    '/contact': content.translations.de.contact.title,
+    '/imprint': content.translations.de.imprint.title,
+  },
 };
 
-for (const path of [...config.include, '/404.html', ...notes.map(n => `/notes/${n.slug}`)]) {
+const basePaths = [...config.include, ...notes.map(n => `/notes/${n.slug}`)];
+const localizedPaths = ['en', 'de'].flatMap(lang =>
+  basePaths.map(path => (path === '/' ? `/${lang}` : `/${lang}${path}`)),
+);
+
+for (const path of [...basePaths, ...localizedPaths, '/404.html']) {
+  const langMatch = path.match(/^\/(en|de)(?:\/|$)/);
+  const expectedLang = langMatch ? langMatch[1] : 'en';
+  const canonicalPath = path.replace(/^\/(en|de)(?=\/|$)/, '') || '/';
+
   test(`prerendered ${path}`, async t => {
     const page = await browser.newPage();
     t.after(() => page.close());
     await page.setJavaScriptEnabled(false);
     const response = await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200);
+    assert.equal(await page.$eval('html', el => el.lang), expectedLang);
     const heading = await page.$eval('#root[data-prerendered="true"] main h1', el => el.textContent.trim());
-    const note = notes.find(n => `/notes/${n.slug}` === path);
-    assert.equal(heading, note?.title ?? headings[path]);
+    const note = notes.find(n => `/notes/${n.slug}` === canonicalPath);
+    assert.equal(heading, note?.title ?? headings[expectedLang][canonicalPath]);
     if (note) {
       assert.ok(await page.$('main article :is(p.text-base-custom, h2, ul, ol, figure, blockquote, pre)'), 'Missing rendered note body');
     }
@@ -87,6 +113,7 @@ for (const path of [...config.include, '/404.html', ...notes.map(n => `/notes/${
     const page = await open(t, path);
     // Lazy routes may still be hydrating after the navigation becomes interactive.
     await page.waitForNetworkIdle({ idleTime: 150 });
+    assert.equal(await page.$eval('html', el => el.lang), expectedLang);
     assert.ok(await page.evaluate(() => window.staticHeading?.isConnected));
   });
 }
@@ -353,4 +380,50 @@ test('failed lazy route chunk shows route error fallback and resets on navigatio
   await page.click('main [role="alert"] a[href="/"]');
   await page.waitForFunction(() => document.querySelector('main h1')?.textContent === 'Bernhard Hayden');
   assert.equal(await page.$('[role="alert"]'), null);
+});
+
+test('localized /de and /en routes preserve prefix across navigation and language toggle', async t => {
+  const page = await open(t, '/de');
+  assert.equal(await page.$eval('html', el => el.lang), 'de');
+  assert.equal(await page.$eval('header nav a[href="/de/notes"]', el => el.textContent.trim()), content.translations.de.nav.notes);
+
+  await page.click('header nav a[href="/de/notes"]');
+  await page.waitForFunction(
+    expected => new URL(location.href).pathname === '/de/notes'
+      && document.querySelector('main h1')?.textContent.trim() === expected,
+    {},
+    content.translations.de.notes.title,
+  );
+
+  const noteSlug = 'wikimania-2026';
+  await page.locator(`main article a[href="/de/notes/${noteSlug}"]`).click({ offset: { x: 16, y: 16 } });
+  await page.waitForFunction(
+    (slug, expectedTitle) => new URL(location.href).pathname === `/de/notes/${slug}`
+      && document.querySelector('main h1')?.textContent.trim() === expectedTitle,
+    {},
+    noteSlug,
+    notesData.getNoteBySlug(noteSlug).title,
+  );
+
+  // Toggling to EN on a prefixed route updates the URL prefix to /en while keeping the page.
+  await page.click('nav button[aria-pressed="false"]');
+  await page.waitForFunction(
+    slug => new URL(location.href).pathname === `/en/notes/${slug}`
+      && document.documentElement.lang === 'en'
+      && localStorage.getItem('language') === 'en',
+    {},
+    noteSlug,
+  );
+  assert.equal(await page.$eval('header nav a[href="/en/notes"]', el => el.textContent.trim()), content.translations.en.nav.notes);
+});
+
+test('explicit /en or /de URL overrides stored language preference', async t => {
+  const page = await open(t, '/de/about');
+  assert.equal(await page.evaluate(() => localStorage.getItem('language')), 'de');
+
+  const response = await page.goto(`${origin}/en/about`);
+  assert.equal(response.status(), 200);
+  await page.waitForSelector('html[lang="en"]');
+  assert.equal(await page.$eval('main h1', el => el.textContent.trim()), content.translations.en.about.whoIAm);
+  assert.equal(await page.evaluate(() => localStorage.getItem('language')), 'en');
 });

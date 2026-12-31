@@ -67,7 +67,7 @@ function getSafeExternalUrl(value?: string | null) {
 }
 
 export default function Home() {
-  const { lang, t } = useLanguage();
+  const { lang, localizePath, t } = useLanguage();
   const { enqueueSource } = useMediaQueue();
   const navigate = useNavigate();
   const isPrerenderCrawl = typeof navigator !== 'undefined' && navigator.webdriver;
@@ -82,12 +82,12 @@ export default function Home() {
 
   const navigateToWork = (query: string) => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-    navigate(`/work?${query}`);
+    navigate(localizePath(`/work?${query}`));
   };
 
   const navigateToNotes = (query: string) => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-    navigate(`/notes?${query}`);
+    navigate(localizePath(`/notes?${query}`));
   };
 
   const currentProjects = projects
@@ -307,7 +307,7 @@ export default function Home() {
 
         <div className="flex flex-wrap gap-3 justify-center">
           <Link
-            to="/work"
+            to={localizePath('/work')}
             className="pill-button pill-button-filled"
             style={{
               borderColor: 'var(--color-accent-lime)',
@@ -318,7 +318,7 @@ export default function Home() {
             {t.hero.ctaPrimary}
           </Link>
           <Link
-            to="/contact"
+            to={localizePath('/contact')}
             className="pill-button"
             style={{
               borderColor: 'rgba(245, 241, 232, 0.82)',
@@ -433,7 +433,7 @@ export default function Home() {
           </div>
 
           <Link
-            to="/work"
+            to={localizePath('/work')}
             className="font-grotesk text-sm-custom inline-flex items-center gap-1 mt-8 transition-colors link-with-arrow"
             style={{ color: 'var(--color-accent-lime)', textUnderlineOffset: '4px' }}
           >
@@ -610,7 +610,7 @@ export default function Home() {
                 }}
               >
                 <Link
-                  to={`/archive#project-${entry.id}`}
+                  to={localizePath(`/archive#project-${entry.id}`)}
                   className="archive-preview-link inline-block"
                   style={{ textUnderlineOffset: '3px' }}
                 >
@@ -623,7 +623,7 @@ export default function Home() {
             })}
           </ul>
           <Link
-            to="/archive"
+            to={localizePath('/archive')}
             className="font-grotesk text-sm-custom inline-flex items-center gap-1 mt-6 transition-colors link-with-arrow"
             style={{ color: 'var(--color-accent-cyan)', textUnderlineOffset: '4px' }}
           >
@@ -665,7 +665,7 @@ export default function Home() {
                   <p className="font-mono text-xs-custom mb-2" style={{ color: 'var(--color-ink-muted)' }}>
                     {note.date}
                   </p>
-                  <Link to={`/notes/${note.slug}`} className="inline-block" style={{ color: 'var(--color-ink)' }}>
+                  <Link to={localizePath(`/notes/${note.slug}`)} className="inline-block" style={{ color: 'var(--color-ink)' }}>
                     <h3 className="font-serif text-xl-custom mb-2 leading-tight underline-offset-4 hover:underline focus-visible:underline" style={{ color: 'var(--color-ink)' }}>
                       {note.title}
                     </h3>
@@ -700,7 +700,7 @@ export default function Home() {
           </div>
 
           <Link
-            to="/notes"
+            to={localizePath('/notes')}
             className="font-grotesk text-sm-custom inline-flex items-center gap-1 transition-colors link-with-arrow"
             style={{ color: 'var(--color-accent-coral)', textUnderlineOffset: '4px' }}
           >
