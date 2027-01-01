@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router';
+import { useLanguage } from '@/hooks/useLanguage';
 
 const defaultTitle = 'Bernhard Hayden — Activism, civic tech, open knowledge & digital rights';
 
 export default function NotFound() {
+  const { localizePath } = useLanguage();
+
   useEffect(() => {
     document.title = '404 - Page not found | Bernhard Hayden';
 
@@ -24,7 +27,7 @@ export default function NotFound() {
           The page you requested does not exist or has moved.
         </p>
         <Link
-          to="/"
+          to={localizePath('/')}
           className="font-grotesk text-sm-custom inline-flex items-center link-with-arrow"
           style={{ color: 'var(--color-page-accent)', textUnderlineOffset: '4px' }}
         >

@@ -72,7 +72,7 @@ function NoteErrorFallback() {
 }
 
 export default function NoteDetail() {
-  const { t, lang } = useLanguage();
+  const { t, lang, localizePath } = useLanguage();
   const { enqueueSource } = useMediaQueue();
   const { slug } = useParams();
   const note = slug ? getNoteBySlug(slug) : undefined;
@@ -88,7 +88,7 @@ export default function NoteDetail() {
       <div className="pt-20 px-6 py-16">
         <div className="max-w-[800px] mx-auto">
           <h1 className="font-serif text-3xl-custom mb-4" style={{ color: 'var(--color-ink)' }}>{t.noteDetail.notFound}</h1>
-          <Link to="/notes" className="font-grotesk text-sm-custom inline-flex items-center link-with-arrow" style={{ color: 'var(--color-page-accent)', textUnderlineOffset: '4px' }}>
+          <Link to={localizePath('/notes')} className="font-grotesk text-sm-custom inline-flex items-center link-with-arrow" style={{ color: 'var(--color-page-accent)', textUnderlineOffset: '4px' }}>
             <span className="link-arrow link-arrow-left" aria-hidden="true">←</span>
             <span className="link-label">{t.noteDetail.backToAll}</span>
           </Link>
@@ -102,7 +102,7 @@ export default function NoteDetail() {
     <div className="pt-20">
       <section className="px-6 py-12 md:py-16" style={{ borderBottom: '2px solid var(--color-border-brutalist)' }}>
         <div className="max-w-[800px] mx-auto">
-          <Link to="/notes" className="font-mono text-xs-custom uppercase inline-flex items-center link-with-arrow" style={{ color: 'var(--color-page-accent)', textUnderlineOffset: '4px' }}>
+          <Link to={localizePath('/notes')} className="font-mono text-xs-custom uppercase inline-flex items-center link-with-arrow" style={{ color: 'var(--color-page-accent)', textUnderlineOffset: '4px' }}>
             <span className="link-arrow link-arrow-left" aria-hidden="true">←</span>
             <span className="link-label">{t.noteDetail.backToAll}</span>
           </Link>
@@ -115,7 +115,7 @@ export default function NoteDetail() {
             {note.topics.map((topic) => (
               <Link
                 key={topic}
-                to={`/notes?topic=${encodeURIComponent(topic)}`}
+                to={localizePath(`/notes?topic=${encodeURIComponent(topic)}`)}
                 className="pill-badge pill-badge-underline-hover"
                 style={{ borderColor: 'var(--color-page-accent)', color: 'var(--color-page-accent)' }}
               >

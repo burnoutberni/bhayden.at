@@ -94,7 +94,7 @@ export default function About() {
 }
 
 function AboutContent({ activePortrait }: { activePortrait: number }) {
-  const { lang, t } = useLanguage();
+  const { lang, localizePath, t } = useLanguage();
   const pressEmail = getPressEmail();
   const pressMailto = getPressMailto();
   const bio = bioData;
@@ -248,7 +248,7 @@ function AboutContent({ activePortrait }: { activePortrait: number }) {
               {pressTopics.map((topic) => (
                 <Link
                   key={topic}
-                  to={`/work?topic=${encodeURIComponent(topic)}`}
+                  to={localizePath(`/work?topic=${encodeURIComponent(topic)}`)}
                   className="pill-badge pill-badge-contextual"
                   style={{
                     ['--badge-hover-bg' as string]: 'var(--color-page-accent)',

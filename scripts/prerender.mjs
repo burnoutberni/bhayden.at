@@ -9,9 +9,18 @@ const template = await readFile(join(source, 'index.html'), 'utf8');
 const root = '<div id="root"></div>';
 if (!template.includes(root)) throw new Error('Missing React root in the built index.html');
 
-for (const route of new Set([...include, '/404.html', ...noteRoutes])) {
+const baseRoutes = [...include, ...noteRoutes];
+const localizedRoutes = ['en', 'de'].flatMap((lang) =>
+  baseRoutes.map((route) => (route === '/' ? `/${lang}` : `/${lang}${route}`)),
+);
+
+for (const route of new Set([...baseRoutes, ...localizedRoutes, '/404.html'])) {
   const markup = await render(route);
   let html = template.replace(root, () => `<div id="root" data-prerendered="true">${markup}</div>`);
+  const langMatch = route.match(/^\/(en|de)(?:\/|$)/);
+  if (langMatch) {
+    html = html.replace('<html lang="en"', `<html lang="${langMatch[1]}"`);
+  }
   if (route === '/404.html') {
     html = html.replace(/<title>.*?<\/title>/, '<title>404 - Page not found | Bernhard Hayden</title>');
   }

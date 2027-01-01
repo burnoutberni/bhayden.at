@@ -6,12 +6,13 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 
-export let notesData, content, media;
+export let notesData, content, media, i18nRouting;
 try {
-  [notesData, content, media] = await Promise.all([
+  [notesData, content, media, i18nRouting] = await Promise.all([
     vite.ssrLoadModule('/src/data/notes.ts'),
     vite.ssrLoadModule('/src/data/content.ts'),
     vite.ssrLoadModule('/src/data/noteMedia.ts'),
+    vite.ssrLoadModule('/src/lib/i18nRouting.ts'),
   ]);
 } finally {
   await vite.close();

@@ -1,7 +1,9 @@
-import { createContext, startTransition, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { translations } from '@/data/content';
+import { extractLangFromPathname, withLangPrefix, type Lang } from '@/lib/i18nRouting';
 
-export type Lang = 'en' | 'de';
+export type { Lang };
 
 const LANGUAGE_STORAGE_KEY = 'language';
 
@@ -23,25 +25,44 @@ function getInitialLanguage(): Lang {
 
 interface LanguageContextValue {
   lang: Lang;
+  urlLang: Lang | null;
   setLang: (lang: Lang) => void;
+  localizePath: (path: string) => string;
   t: typeof translations.en;
 }
 
 const LanguageContext = createContext<LanguageContextValue>({
   lang: 'en',
+  urlLang: null,
   setLang: () => {},
+  localizePath: (path) => path,
   t: translations.en,
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [preference, setLang] = useState<Lang>();
-  const lang = preference ?? 'en';
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const urlLang = extractLangFromPathname(pathname);
+  const [preference, setPreference] = useState<Lang>();
+  const lang = urlLang ?? preference ?? 'en';
 
   const t = translations[lang];
 
+  const setLang = useCallback((nextLang: Lang) => {
+    setPreference(nextLang);
+    if (urlLang && nextLang !== urlLang) {
+      navigate(`${withLangPrefix(pathname, nextLang)}${search}${hash}`);
+    }
+  }, [hash, navigate, pathname, search, urlLang]);
+
+  const localizePath = useCallback(
+    (path: string) => withLangPrefix(path, urlLang),
+    [urlLang],
+  );
+
   useEffect(() => {
-    if (!preference) {
-      startTransition(() => setLang(getInitialLanguage()));
+    if (!urlLang && !preference) {
+      startTransition(() => setPreference(getInitialLanguage()));
       return;
     }
     document.documentElement.lang = lang;
@@ -51,10 +72,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage failures and keep the UI functional.
     }
-  }, [lang, preference]);
+  }, [lang, preference, urlLang]);
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t }}>
+    <LanguageContext.Provider value={{ lang, urlLang, setLang, localizePath, t }}>
       {children}
     </LanguageContext.Provider>
   );

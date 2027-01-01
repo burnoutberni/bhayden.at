@@ -1,12 +1,12 @@
-import { Link } from 'react-router';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useLanguage } from '@/hooks/useLanguage';
+import { stripLangPrefix } from '@/lib/i18nRouting';
 import { getContactEmail, getContactMailto } from '@/lib/utils';
 
 export default function Footer() {
-  const { lang, t } = useLanguage();
+  const { lang, localizePath, t } = useLanguage();
   const { pathname } = useLocation();
-  const isContactPage = pathname === '/contact';
+  const isContactPage = stripLangPrefix(pathname) === '/contact';
   const email = getContactEmail();
   const mailto = getContactMailto();
   const ccBySaUrl = lang === 'de'
@@ -79,7 +79,7 @@ export default function Footer() {
           {navLinks.map((link, i) => (
             <span key={link.path} className="flex items-center">
               <Link
-                to={link.path}
+                to={localizePath(link.path)}
                 className="footer-page-link font-grotesk text-xs-custom uppercase tracking-widest"
                 style={{
                   ['--footer-link-base-color' as string]: 'var(--color-ink)',
@@ -103,7 +103,7 @@ export default function Footer() {
         <p className="font-mono text-xs-custom" style={{ color: 'var(--color-ink-muted)' }}>
           {t.footer.copyrightName}.{' '}
           <Link
-            to="/imprint"
+            to={localizePath('/imprint')}
             className="text-[10px] tracking-wide transition-opacity hover:opacity-70"
             style={{ color: 'var(--color-ink-muted)' }}
           >

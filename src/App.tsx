@@ -3,6 +3,7 @@ import { Link, Routes, Route, useLocation } from 'react-router';
 import { ThemeProvider } from '@/hooks/useTheme';
 import { LanguageProvider, useLanguage } from '@/hooks/useLanguage';
 import { MediaQueueProvider } from '@/hooks/useMediaQueue';
+import { SUPPORTED_LANGS, stripLangPrefix } from '@/lib/i18nRouting';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
@@ -26,13 +27,15 @@ const ACCENT = {
 } as const;
 
 function getPageAccent(pathname: string) {
-  if (pathname.startsWith('/notes')) return ACCENT.coral;
-  if (pathname === '/archive' || pathname === '/about' || pathname === '/contact' || pathname === '/imprint') return ACCENT.cyan;
+  const canonicalPath = stripLangPrefix(pathname);
+  if (canonicalPath.startsWith('/notes')) return ACCENT.coral;
+  if (canonicalPath === '/archive' || canonicalPath === '/about' || canonicalPath === '/contact' || canonicalPath === '/imprint') return ACCENT.cyan;
   return ACCENT.lime;
 }
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
+  const canonicalPath = stripLangPrefix(pathname);
 
   useEffect(() => {
     if (hash) {
@@ -64,13 +67,13 @@ function ScrollToTop() {
         main.focus();
       }
     });
-  }, [pathname, hash]);
+  }, [canonicalPath, hash]);
 
   return null;
 }
 
 function RouteErrorFallback() {
-  const { t } = useLanguage();
+  const { t, localizePath } = useLanguage();
 
   return (
     <div className="pt-20 px-6 py-16" role="alert">
@@ -90,7 +93,7 @@ function RouteErrorFallback() {
             {t.errors.reload}
           </button>
           <Link
-            to="/"
+            to={localizePath('/')}
             className="font-grotesk text-sm-custom inline-flex items-center link-with-arrow"
             style={{ color: 'var(--color-page-accent)', textUnderlineOffset: '4px' }}
           >
@@ -102,6 +105,19 @@ function RouteErrorFallback() {
     </div>
   );
 }
+
+const pageRoutes = (
+  <>
+    <Route index element={<Home />} />
+    <Route path="work" element={<Work />} />
+    <Route path="archive" element={<Archive />} />
+    <Route path="notes" element={<Notes />} />
+    <Route path="notes/:slug" element={<NoteDetail />} />
+    <Route path="about" element={<About />} />
+    <Route path="contact" element={<Contact />} />
+    <Route path="imprint" element={<Imprint />} />
+  </>
+);
 
 export default function App() {
   const { pathname } = useLocation();
@@ -136,7 +152,7 @@ export default function App() {
             </a>
             <Navigation />
             <main id="main-content" tabIndex={-1}>
-              <ErrorBoundary key={pathname} fallback={<RouteErrorFallback />}>
+              <ErrorBoundary key={stripLangPrefix(pathname)} resetKey={pathname} fallback={<RouteErrorFallback />}>
                 <Suspense
                   fallback={
                     <div className="px-6 py-16">
@@ -147,14 +163,12 @@ export default function App() {
                   }
                 >
                   <Routes>
-                    <Route path="/" element={<Home />} />
-                    <Route path="/work" element={<Work />} />
-                    <Route path="/archive" element={<Archive />} />
-                    <Route path="/notes" element={<Notes />} />
-                    <Route path="/notes/:slug" element={<NoteDetail />} />
-                    <Route path="/about" element={<About />} />
-                    <Route path="/contact" element={<Contact />} />
-                    <Route path="/imprint" element={<Imprint />} />
+                    <Route path="/">{pageRoutes}</Route>
+                    {SUPPORTED_LANGS.map((langPrefix) => (
+                      <Route key={langPrefix} path={`/${langPrefix}`}>
+                        {pageRoutes}
+                      </Route>
+                    ))}
                     <Route path="/404.html" element={<NotFound />} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>

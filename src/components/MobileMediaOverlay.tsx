@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, RotateCcw
 import { Link, useLocation } from 'react-router';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useLanguage } from '@/hooks/useLanguage';
+import { stripLangPrefix } from '@/lib/i18nRouting';
 import { useMediaQueue } from '@/hooks/useMediaQueue';
 import { useVideoLoadState } from '@/hooks/useVideoLoadState';
 import { useOverlayMediaPlayback } from '@/hooks/useOverlayMediaPlayback';
@@ -103,8 +104,9 @@ function useMobileMediaPlayback({
 
 export default function MobileMediaOverlay() {
   const isMobile = useIsMobile();
-  const { pathname } = useLocation();
-  const { t } = useLanguage();
+  const { pathname: rawPathname } = useLocation();
+  const pathname = stripLangPrefix(rawPathname);
+  const { t, localizePath } = useLanguage();
   const {
     queue,
     activeIndex,
@@ -474,7 +476,7 @@ export default function MobileMediaOverlay() {
           <div className="mobile-media-meta">
             <p className={`note-media-kicker${!shouldShowSourceLink ? ' is-source-note' : ''}`}>{summaryKicker}</p>
             {shouldShowSourceLink && activeItem.sourceHref ? (
-              <Link to={activeItem.sourceHref} className="note-media-caption-link">
+              <Link to={localizePath(activeItem.sourceHref)} className="note-media-caption-link">
                 {activeItem.sourceTitle}
               </Link>
             ) : (

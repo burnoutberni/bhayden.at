@@ -6,7 +6,7 @@ import FilterToolbar from '@/components/FilterToolbar';
 import NewsletterSignup from '@/components/NewsletterSignup';
 
 export default function Notes() {
-  const { t, lang } = useLanguage();
+  const { t, lang, localizePath } = useLanguage();
   const [searchParams] = useSearchParams();
   const filtersRef = useRef<HTMLElement | null>(null);
   const [topicFilter, setTopicFilter] = useState('all');
@@ -110,7 +110,7 @@ export default function Notes() {
                     {note.language.toUpperCase()}
                   </button>
                 </div>
-                <Link to={`/notes/${note.slug}`} style={{ color: 'var(--color-page-accent)' }}>
+                <Link to={localizePath(`/notes/${note.slug}`)} style={{ color: 'var(--color-page-accent)' }}>
                   <h3
                     className="font-serif text-xl-custom mb-2 underline-offset-4 hover:underline"
                     style={{ color: 'var(--color-page-accent)' }}
