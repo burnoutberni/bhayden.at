@@ -32,7 +32,7 @@ export default function Navigation() {
 
   useEffect(() => {
     setMobileOpen(false);
-  }, [location.pathname]);
+  }, [canonicalPath]);
 
   const navLinks = [
     { label: t.nav.work, path: '/work', accent: 'var(--color-accent-lime)' },

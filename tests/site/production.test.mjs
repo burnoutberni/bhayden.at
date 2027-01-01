@@ -203,6 +203,23 @@ test('work combines status and type filters while ignoring an invalid topic', as
   assert.deepEqual(ids.sort(), expected.map(p => p.id).sort());
 });
 
+test('mobile menu keeps keyboard focus when switching languages', async t => {
+  const page = await open(t, '/en/work', 390);
+  const menu = 'button[aria-controls="mobile-navigation"]';
+  await page.focus(menu);
+  await page.keyboard.press('Enter');
+  const german = await page.waitForSelector('#mobile-navigation button[aria-pressed="false"]', { visible: true });
+  await german.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => location.pathname === '/de/work' && document.documentElement.lang === 'de');
+  assert.equal(await page.$eval(menu, el => el.getAttribute('aria-expanded')), 'true');
+  assert.ok(await german.evaluate(el => el === document.activeElement && el.getAttribute('aria-pressed') === 'true'));
+
+  await page.click('#mobile-navigation a[href="/de/notes"]');
+  await page.waitForSelector(`${menu}[aria-expanded="false"]`);
+  assert.equal(new URL(page.url()).pathname, '/de/notes');
+});
+
 test('mobile menu navigates and closes on route change', async t => {
   const page = await open(t, '/', 390);
   const menu = 'button[aria-controls="mobile-navigation"]';
