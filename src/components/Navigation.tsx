@@ -173,6 +173,12 @@ export default function Navigation() {
               key={link.path}
               to={localizePath(link.path)}
               aria-current={isActive(link.path) ? 'page' : undefined}
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                setMobileOpen(false);
+                // ScrollToTop only moves focus when the page or hash changes.
+                if (isActive(link.path)) document.getElementById('main-content')?.focus({ preventScroll: true });
+              }}
               className="footer-page-link-trigger py-2 font-grotesk text-sm uppercase tracking-widest"
               style={{
                 ['--footer-link-base-color' as string]: 'var(--color-ink)',

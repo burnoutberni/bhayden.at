@@ -203,6 +203,37 @@ test('work combines status and type filters while ignoring an invalid topic', as
   assert.deepEqual(ids.sort(), expected.map(p => p.id).sort());
 });
 
+test('Archive keeps its topic filter when switching languages', async t => {
+  const page = await open(t, '/en/archive');
+  const entries = 'main [id^="project-"]';
+  const ids = () => page.$$eval(entries, cards => cards.map(card => card.id));
+  const all = await ids();
+  await page.click(`${entries} button:last-child`);
+  await page.waitForFunction((selector, count) => document.querySelectorAll(selector).length < count, {}, entries, all.length);
+  const filtered = await ids();
+  assert.ok(filtered.length > 0);
+
+  await page.click('nav button[aria-pressed="false"]');
+  await page.waitForFunction(title => location.pathname === '/de/archive'
+    && document.querySelector('main h1')?.textContent === title, {}, headings.de['/archive']);
+  assert.deepEqual(await ids(), filtered);
+});
+
+for (const path of ['/work/', '/de/work']) {
+  test(`mobile menu closes and focuses main when reselecting ${path}`, async t => {
+    const page = await open(t, path, 390);
+    assert.equal(new URL(page.url()).pathname, path);
+    const menu = 'button[aria-controls="mobile-navigation"]';
+    await page.click(menu);
+    const current = await page.waitForSelector('#mobile-navigation a[aria-current="page"]');
+    await current.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector(`${menu}[aria-expanded="false"]`);
+    assert.equal(new URL(page.url()).pathname, path.replace(/\/$/, ''));
+    assert.ok(await page.$('main:focus'));
+  });
+}
+
 test('mobile menu keeps keyboard focus when switching languages', async t => {
   const page = await open(t, '/en/work', 390);
   const menu = 'button[aria-controls="mobile-navigation"]';
